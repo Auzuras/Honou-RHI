@@ -20,7 +20,7 @@ void VKSampler::CreateSampler(IDevice* _device, const Description& _samplerInfo)
 
 		.anisotropyEnable	=	VK_TRUE,
 		.maxAnisotropy		=	8.f,
-		.maxLod				=	(float)1
+		.maxLod				=	1.f
 	};
 
 	vkCreateSampler(ldevice, &samplerCI, nullptr, &m_Sampler);

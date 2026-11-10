@@ -37,6 +37,7 @@ private:
 		}
 	}
 
+	// False good idea (Need to be correctly reworked)
 	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> m_SamplerDescriptor = nullptr;
 };
 
