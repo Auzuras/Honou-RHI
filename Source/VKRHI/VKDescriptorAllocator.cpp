@@ -1,0 +1,80 @@
+#include <VKRHI/VKDescriptorAllocator.h>
+
+#include <VKRHI/VKDevice.h>
+#include <VKRHI/VKDescriptor.h>
+#include <VKRHI/VKPipeline.h>
+
+#include <array>
+#include <vector>
+
+void VKDescriptorAllocator::CreateDescriptorAllocator(IDevice* _device)
+{
+	VkDevice const device = _device->CastToVK()->GetLogicalDevice();
+
+	const std::array<VkDescriptorPoolSize, 4> poolSizes({
+		{ VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,	10ul },
+		{ VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,		10ul },
+		{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,	10ul },
+		{ VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,		10ul }
+	});
+
+	const VkDescriptorPoolCreateInfo poolCI{
+		.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
+		.maxSets = 100,
+		.poolSizeCount = static_cast<uint32_t>(poolSizes.size()),
+		.pPoolSizes = poolSizes.data()
+	};
+
+	vkCreateDescriptorPool(device, &poolCI, nullptr, &m_DescriptorAllocator);
+}
+
+void VKDescriptorAllocator::DestroyDescriptorAllocator(IDevice* _device)
+{
+	VkDevice const device = _device->CastToVK()->GetLogicalDevice();
+
+	vkDestroyDescriptorPool(device, m_DescriptorAllocator, nullptr);
+}
+
+std::vector<IDescriptor*> VKDescriptorAllocator::AllocateDescriptors(IDevice* _device, IPipeline* _pipeline, uint32_t _count)
+{
+	VkDevice const device = _device->CastToVK()->GetLogicalDevice();
+	VkDescriptorSetLayout const descriptorLayout = _pipeline->CastToVK()->GetDescriptorLayout();
+
+	const VkDescriptorSetAllocateInfo allocateInfo{
+		.sType				=	VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
+		.descriptorPool		=	m_DescriptorAllocator,
+		.descriptorSetCount =	_count,
+		.pSetLayouts		=	&descriptorLayout
+	};
+
+	std::vector<VkDescriptorSet> sets(_count);
+	vkAllocateDescriptorSets(device, &allocateInfo, sets.data());
+
+	std::vector<IDescriptor*> descriptors(_count);
+	for (size_t i = 0; i < _count; ++i)
+	{
+		VKDescriptor* descriptor = new VKDescriptor();
+		descriptor->m_Descriptor = sets[i];
+		descriptors[i] = descriptor;
+	}
+
+	return descriptors;
+}
+
+IDescriptor* VKDescriptorAllocator::AllocateDescriptor(IDevice* _device, IPipeline* _pipeline)
+{
+	return AllocateDescriptors(_device, _pipeline, 1)[0];
+}
+
+void VKDescriptorAllocator::FreeDescriptors(IDevice* _device, const std::vector<IDescriptor*>& _descriptors)
+{
+	for (size_t i = 0; i < _descriptors.size(); ++i)
+		FreeDescriptor(_device, _descriptors[i]);
+}
+
+void VKDescriptorAllocator::FreeDescriptor(IDevice* _device, IDescriptor* _descriptor)
+{
+	VkDevice const device = _device->CastToVK()->GetLogicalDevice();
+	vkFreeDescriptorSets(device, m_DescriptorAllocator, 1, &_descriptor->CastToVK()->m_Descriptor);
+	delete _descriptor;
+}

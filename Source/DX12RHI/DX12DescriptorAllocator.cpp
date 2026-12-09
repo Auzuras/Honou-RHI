@@ -1,7 +1,7 @@
 #include <DX12RHI/DX12DescriptorAllocator.h>
 
 #include <DX12RHI/DX12Device.h>
-#include <RHI/IDescriptor.h>
+#include <DX12RHI/DX12Descriptor.h>
 
 void DX12DescriptorAllocator::CreateDescriptorAllocator(IDevice* _device)
 {

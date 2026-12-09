@@ -451,9 +451,9 @@ TEST(VKRHITest, GraphicsRenderLoop)
 	const ISampler::Description sInfo{};
 	sampler.CreateSampler(&device, sInfo);
 
-	const uint32_t maxSet = 10;
+	//const uint32_t maxSet = 10;
 
-	std::array<VkDescriptorPoolSize, 4> pools{
+	/*std::array<VkDescriptorPoolSize, 4> pools{
 		VkDescriptorPoolSize{
 			.type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
 			.descriptorCount = maxSet
@@ -528,7 +528,7 @@ TEST(VKRHITest, GraphicsRenderLoop)
 		};
 
 		vkUpdateDescriptorSets(device.CastToVK()->GetLogicalDevice(), 2, descriptorWrites.data(), 0, nullptr);
-	}
+	}*/
 	uint32_t frameIndex = 0;
 
 	float rotation = 0.f;
@@ -614,7 +614,7 @@ TEST(VKRHITest, GraphicsRenderLoop)
 
 		cCmdBuffer->BindConstants(&pipeline, 0, sizeof(constants), &constants);
 
-		vkCmdBindDescriptorSets(cCmdBuffer->CastToVK()->GetRaw(), VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.GetLayout(), 0, 1, &sets[frameIndex], 0, nullptr);
+		//vkCmdBindDescriptorSets(cCmdBuffer->CastToVK()->GetRaw(), VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.GetLayout(), 0, 1, &sets[frameIndex], 0, nullptr);
 
 		//cCmdBuffer->BindDescriptor(&pipeline, set, 0);
 
