@@ -63,7 +63,7 @@ target_include_directories(HonouRHITests PRIVATE ${stb_SOURCE_DIR} ${CMAKE_CURRE
 
 target_link_libraries(HonouRHITests PRIVATE gtest)
 
-target_link_libraries(HonouRHITests PRIVATE tinyobjloader)
+target_link_libraries(HonouRHITests PRIVATE tinyobjloader_c)
 
 target_link_libraries(HonouRHITests PRIVATE KooriMath)
 

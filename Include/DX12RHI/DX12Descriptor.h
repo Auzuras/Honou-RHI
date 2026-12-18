@@ -19,10 +19,8 @@ public:
 	DX12Descriptor* CastToDX12() override final { return this; }
 	OGLDescriptor* CastToOGL() override final { return nullptr; }
 
-	VkDescriptorSet GetRaw() const { return m_Descriptor; }
-
 private:
 	friend class DX12DescriptorAllocator;
 };
 
-#endif //
+#endif // HONOU_RHI_DX12DESCRIPTOR_H

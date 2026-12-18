@@ -120,24 +120,33 @@ TEST(VKRHITest, CommandAllocatorTest)
 
 TEST(VKRHITest, Mesh)
 {
-	tinyobj::attrib_t attrib{};
-	std::vector<tinyobj::shape_t> shapes{};
-	std::vector<tinyobj::material_t> materials{};
-	tinyobj::LoadObj(&attrib, &shapes, &materials, nullptr, nullptr, "Assets/Meshes/Knight.obj");
-
 	std::vector<Vertex> vertices{};
 	std::vector<uint16_t> indices{};
 
-	for (const tinyobj::index_t& index : shapes[0].mesh.indices)
-	{
-		const Vertex v{
-			.position = { attrib.vertices[index.vertex_index * 3], attrib.vertices[index.vertex_index * 3 + 1], attrib.vertices[index.vertex_index * 3 + 2] },
-			.normal = { attrib.normals[index.normal_index * 3], attrib.normals[index.normal_index * 3 + 1], attrib.normals[index.normal_index * 3 + 2] },
-			.textCoords = { attrib.texcoords[index.texcoord_index * 2], attrib.texcoords[index.texcoord_index * 2 + 1] }
-		};
+	tobj_scene_f scene;
+	tobj_load_config cfg = tobj_default_config();
+	tobj_diag diag = { 0 };
 
-		vertices.push_back(v);
-		indices.push_back(static_cast<uint16_t>(indices.size()));
+	if (tobj_load_obj_from_file_f(&scene, "Assets/Meshes/Knight.obj", &cfg, &diag) == TOBJ_OK)
+	{
+		for (size_t shape = 0; shape < scene.num_shapes; ++shape)
+		{
+			const tobj_mesh_f* mesh = &scene.shapes[shape].mesh;
+
+			for (size_t i = 0; i < mesh->num_indices; ++i)
+			{
+				tobj_index idx = mesh->indices[i];
+
+				const Vertex v{
+					.position = { scene.attrib.vertices.ptr[3 * idx.vertex_index + 0], scene.attrib.vertices.ptr[3 * idx.vertex_index + 3], scene.attrib.vertices.ptr[3 * idx.vertex_index + 2] },
+					.normal = { scene.attrib.normals.ptr[3 * idx.normal_index + 0], scene.attrib.normals.ptr[3 * idx.normal_index + 1], scene.attrib.normals.ptr[3 * idx.normal_index + 2] },
+					.textCoords = { scene.attrib.texcoords.ptr[2 * idx.texcoord_index + 0], scene.attrib.texcoords.ptr[2 * idx.texcoord_index + 1] }
+				};
+
+				vertices.push_back(v);
+				indices.push_back(static_cast<uint16_t>(indices.size()));
+			}
+		}
 	}
 
 	VKInstance instance;
@@ -336,26 +345,38 @@ TEST(VKRHITest, GraphicsRenderLoop)
 	fragSM.DestroyShaderModule(&device);
 	vertSM.DestroyShaderModule(&device);
 
-	tinyobj::attrib_t attrib{};
-	std::vector<tinyobj::shape_t> shapes{};
-	std::vector<tinyobj::material_t> materials{};
-	tinyobj::LoadObj(&attrib, &shapes, &materials, nullptr, nullptr, "Assets/Meshes/Knight.obj");
+	tobj_scene_f scene;
+	tobj_load_config config = tobj_default_config();
+	tobj_diag diagnostic = { 0 };
 
 	std::vector<Vertex> vertices{};
 	std::vector<uint16_t> indices{};
 
-	for (const tinyobj::index_t& index : shapes[0].mesh.indices)
+	if (tobj_load_obj_from_file_f(&scene, "Assets/Meshes/Knight.obj", &config, &diagnostic) == TOBJ_OK)
 	{
-		const Vertex v{
-			.position = { attrib.vertices[index.vertex_index * 3], attrib.vertices[index.vertex_index * 3 + 1], attrib.vertices[index.vertex_index * 3 + 2] },
-			.normal = { attrib.normals[index.normal_index * 3], attrib.normals[index.normal_index * 3 + 1], attrib.normals[index.normal_index * 3 + 2] },
-			.textCoords = { attrib.texcoords[index.texcoord_index * 2], attrib.texcoords[index.texcoord_index * 2 + 1] }
-		};
+		for (size_t shape = 0; shape < scene.num_shapes; ++shape)
+		{
+			const tobj_mesh_f* mesh = &scene.shapes[shape].mesh;
 
-		vertices.push_back(v);
-		indices.push_back(static_cast<uint16_t>(indices.size()));
+			for (size_t i = 0; i < mesh->num_indices; ++i)
+			{
+				tobj_index idx = mesh->indices[i];
+				float x = scene.attrib.vertices.ptr[3 * idx.vertex_index + 0];
+				float y = scene.attrib.vertices.ptr[3 * idx.vertex_index + 1];
+				float z = scene.attrib.vertices.ptr[3 * idx.vertex_index + 2];
+				(void)x; (void)y; (void)z;
+
+				const Vertex v{
+					.position = { scene.attrib.vertices.ptr[3 * idx.vertex_index + 0], scene.attrib.vertices.ptr[3 * idx.vertex_index + 1], scene.attrib.vertices.ptr[3 * idx.vertex_index + 2] },
+					.normal = { scene.attrib.normals.ptr[3 * idx.normal_index + 0], scene.attrib.normals.ptr[3 * idx.normal_index + 1], scene.attrib.normals.ptr[3 * idx.normal_index + 2] },
+					.textCoords = { scene.attrib.texcoords.ptr[2 * idx.texcoord_index + 0], scene.attrib.texcoords.ptr[2 * idx.texcoord_index + 1] }
+				};
+
+				vertices.push_back(v);
+				indices.push_back(static_cast<uint16_t>(indices.size()));
+			}
+		}
 	}
-
 	const IBuffer::Description vertexDesc{
 		.usage = IBuffer::Usage::USAGE_VERTEX_BUFFER,
 		.size = sizeof(Vertex) * vertices.size(),
