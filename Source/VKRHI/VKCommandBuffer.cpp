@@ -23,7 +23,7 @@ VkImageLayout ToVkLayout(ICommandBuffer::Layout _layout)
 	{
 	default:
 	case ICommandBuffer::Layout::UNDEFINED:					return VK_IMAGE_LAYOUT_UNDEFINED;
-	case ICommandBuffer::Layout::COLOR_OPTIMAL:				return VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
+	case ICommandBuffer::Layout::COLOR_OPTIMAL:				return VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
 	case ICommandBuffer::Layout::DEPTH_OPTIMAL:				return VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
 	case ICommandBuffer::Layout::DEPTH_STENCIL_OPTIMAL:		return VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
 	case ICommandBuffer::Layout::SHADER_READ:				return VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;

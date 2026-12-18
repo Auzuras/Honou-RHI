@@ -11,11 +11,12 @@ void VKDescriptorAllocator::CreateDescriptorAllocator(IDevice* _device)
 {
 	VkDevice const device = _device->CastToVK()->GetLogicalDevice();
 
-	const std::array<VkDescriptorPoolSize, 4> poolSizes({
+	const std::array<VkDescriptorPoolSize, 5> poolSizes({
 		{ VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,	10ul },
 		{ VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,		10ul },
 		{ VK_DESCRIPTOR_TYPE_STORAGE_BUFFER,	10ul },
-		{ VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,		10ul }
+		{ VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,		10ul },
+		{ VK_DESCRIPTOR_TYPE_SAMPLER,			10ul }
 	});
 
 	const VkDescriptorPoolCreateInfo poolCI{
