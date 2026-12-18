@@ -40,11 +40,13 @@ std::vector<IDescriptor*> VKDescriptorAllocator::AllocateDescriptors(IDevice* _d
 	VkDevice const device = _device->CastToVK()->GetLogicalDevice();
 	VkDescriptorSetLayout const descriptorLayout = _pipeline->CastToVK()->GetDescriptorLayout();
 
+	std::vector<VkDescriptorSetLayout> layouts(_count, descriptorLayout);
+
 	const VkDescriptorSetAllocateInfo allocateInfo{
 		.sType				=	VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
 		.descriptorPool		=	m_DescriptorAllocator,
 		.descriptorSetCount =	_count,
-		.pSetLayouts		=	&descriptorLayout
+		.pSetLayouts		=	layouts.data()
 	};
 
 	std::vector<VkDescriptorSet> sets(_count);

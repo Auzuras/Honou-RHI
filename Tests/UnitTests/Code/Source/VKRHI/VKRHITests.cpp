@@ -9,6 +9,8 @@
 #include <VKRHI/VKPipelineLayout.h>
 #include <VKRHI/VKCommandAllocator.h>
 #include <VKRHI/VKCommandBuffer.h>
+#include <VKRHI/VKDescriptorAllocator.h>
+#include <VKRHI/VKDescriptor.h>
 #include <VKRHI/VKImage.h>
 #include <VKRHI/VKBuffer.h>
 #include <VKRHI/VKShaderModule.h>
@@ -469,84 +471,16 @@ TEST(VKRHITest, GraphicsRenderLoop)
 	const ISampler::Description sInfo{};
 	sampler.CreateSampler(&device, sInfo);
 
-	//const uint32_t maxSet = 10;
+	VKDescriptorAllocator descriptorAllocator{};
+	descriptorAllocator.CreateDescriptorAllocator(&device);
 
-	/*std::array<VkDescriptorPoolSize, 4> pools{
-		VkDescriptorPoolSize{
-			.type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-			.descriptorCount = maxSet
-		},
-		VkDescriptorPoolSize{
-			.type = VK_DESCRIPTOR_TYPE_SAMPLER,
-			.descriptorCount = maxSet
-		},
-		VkDescriptorPoolSize{
-			.type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
-			.descriptorCount = maxSet
-		},
-		VkDescriptorPoolSize{
-			.type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE,
-			.descriptorCount = maxSet
-		} 
-	};
-
-	const VkDescriptorPoolCreateInfo poolCI{
-		.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_POOL_CREATE_INFO,
-		.maxSets = maxSet,
-		.poolSizeCount = static_cast<uint32_t>(pools.size()),
-		.pPoolSizes = pools.data()
-	};
-
-	VkDescriptorPool descPool;
-	vkCreateDescriptorPool(device.GetLogicalDevice(), &poolCI, nullptr, &descPool);
-
-
-	std::array<VkDescriptorSetLayout, ISwapChain::MAX_FRAMES_IN_FLIGHT> layouts{ pipeline.GetDescriptorLayout(), pipeline.GetDescriptorLayout(), pipeline.GetDescriptorLayout() };
-
-	const VkDescriptorSetAllocateInfo allocateInfo{
-		.sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_ALLOCATE_INFO,
-		.descriptorPool = descPool,
-		.descriptorSetCount = ISwapChain::MAX_FRAMES_IN_FLIGHT,
-		.pSetLayouts = layouts.data()
-	};
-
-	std::array<VkDescriptorSet, ISwapChain::MAX_FRAMES_IN_FLIGHT> sets{};
-	vkAllocateDescriptorSets(device.GetLogicalDevice(), &allocateInfo, sets.data());
-
-	const VkDescriptorImageInfo samplerInfo{
-	.sampler = sampler.CastToVK()->GetRaw()
-	};
-
-	const VkDescriptorImageInfo imageInfo{
-		.imageView = texture.CastToVK()->GetRawImageView(),
-		.imageLayout = VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
-	};
-
-	for (uint32_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
+	std::vector<IDescriptor*> descriptors = descriptorAllocator.AllocateDescriptors(&device, &pipeline, ISwapChain::MAX_FRAMES_IN_FLIGHT);
+	for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
 	{
-		const std::array<VkWriteDescriptorSet, 2> descriptorWrites{
-			VkWriteDescriptorSet{
-				.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-				.dstSet = sets[i],
-				.dstBinding = 0,
-				.dstArrayElement = 0,
-				.descriptorCount = 1,
-				.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER,
-				.pImageInfo = &samplerInfo
-			},
-			VkWriteDescriptorSet{
-				.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-				.dstSet = sets[i],
-				.dstBinding = 1,
-				.dstArrayElement = 0,
-				.descriptorCount = 1,
-				.descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
-				.pImageInfo = &imageInfo
-			}
-		};
+		descriptors[i]->Update(&device, &sampler, 0);
+		descriptors[i]->Update(&device, &texture, 1);
+	}
 
-		vkUpdateDescriptorSets(device.CastToVK()->GetLogicalDevice(), 2, descriptorWrites.data(), 0, nullptr);
-	}*/
 	uint32_t frameIndex = 0;
 
 	float rotation = 0.f;
@@ -632,9 +566,10 @@ TEST(VKRHITest, GraphicsRenderLoop)
 
 		cCmdBuffer->BindConstants(&pipeline, 0, sizeof(constants), &constants);
 
-		//vkCmdBindDescriptorSets(cCmdBuffer->CastToVK()->GetRaw(), VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.GetLayout(), 0, 1, &sets[frameIndex], 0, nullptr);
+		VkDescriptorSet set = descriptors[frameIndex]->CastToVK()->GetRaw();
+		vkCmdBindDescriptorSets(cCmdBuffer->CastToVK()->GetRaw(), VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.GetLayout(), 0, 1, &set, 0, nullptr);
 
-		//cCmdBuffer->BindDescriptor(&pipeline, set, 0);
+		cCmdBuffer->BindDescriptor(&pipeline, descriptors[frameIndex], 0);
 
 		cCmdBuffer->DrawIndexed(static_cast<uint32_t>(indices.size()));
 
@@ -698,6 +633,8 @@ TEST(VKRHITest, GraphicsRenderLoop)
 	sampler.DestroySampler(&device);
 
 	texture.DestroyImage(&device);
+
+	descriptorAllocator.DestroyDescriptorAllocator(&device);
 
 	vertexBuffer.DestroyBuffer(&device);
 	indexBuffer.DestroyBuffer(&device);
