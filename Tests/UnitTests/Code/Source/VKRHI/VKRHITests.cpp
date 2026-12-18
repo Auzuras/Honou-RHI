@@ -361,10 +361,6 @@ TEST(VKRHITest, GraphicsRenderLoop)
 			for (size_t i = 0; i < mesh->num_indices; ++i)
 			{
 				tobj_index idx = mesh->indices[i];
-				float x = scene.attrib.vertices.ptr[3 * idx.vertex_index + 0];
-				float y = scene.attrib.vertices.ptr[3 * idx.vertex_index + 1];
-				float z = scene.attrib.vertices.ptr[3 * idx.vertex_index + 2];
-				(void)x; (void)y; (void)z;
 
 				const Vertex v{
 					.position = { scene.attrib.vertices.ptr[3 * idx.vertex_index + 0], scene.attrib.vertices.ptr[3 * idx.vertex_index + 1], scene.attrib.vertices.ptr[3 * idx.vertex_index + 2] },
@@ -377,6 +373,7 @@ TEST(VKRHITest, GraphicsRenderLoop)
 			}
 		}
 	}
+
 	const IBuffer::Description vertexDesc{
 		.usage = IBuffer::Usage::USAGE_VERTEX_BUFFER,
 		.size = sizeof(Vertex) * vertices.size(),

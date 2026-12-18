@@ -538,12 +538,12 @@ TEST(DX12Test, LoopTest)
 	size_t indexCount = 0;
 	{
 		// Loading
-		std::vector<Vertex> vertices{};
-		std::vector<uint16_t> indices{};
-
 		tobj_scene_f scene;
 		tobj_load_config cfg = tobj_default_config();
 		tobj_diag diag = { 0 };
+
+		std::vector<Vertex> vertices{};
+		std::vector<uint16_t> indices{};
 
 		if (tobj_load_obj_from_file_f(&scene, "Assets/Meshes/Knight.obj", &cfg, &diag) == TOBJ_OK)
 		{
