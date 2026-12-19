@@ -8,11 +8,11 @@ class OGLQueue;
 class IDevice;
 class ICommandBuffer;
 class IFence;
-class ISyncPoint;
 
 struct SyncPoint;
 
 #include <cstdint>
+#include <span>
 
 class IQueue
 {
@@ -29,7 +29,7 @@ public:
 
 	virtual void CreateQueue(IDevice* _device, Type _queueType) = 0;
 
-	virtual void SubmitCommandBuffer(ICommandBuffer* _commandBuffer, const SyncPoint& _waitPoint, const SyncPoint& _signalPoint) = 0;
+	virtual void SubmitCommandBuffer(std::span<ICommandBuffer*> _commandBuffers, std::span<const SyncPoint> _waitPoints, std::span<const SyncPoint> _signalPoints) = 0;
 
 	virtual void WaitIdle() = 0;
 

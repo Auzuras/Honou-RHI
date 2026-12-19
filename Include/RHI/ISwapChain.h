@@ -11,10 +11,12 @@ class ISurface;
 class IImage;
 class IQueue;
 class IFence;
-class ISyncPoint;
+
+struct SyncPoint;
 
 #include <vector>
 #include <array>
+#include <span>
 
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
@@ -49,6 +51,9 @@ public:
     virtual VKSwapChain* CastToVK() { return nullptr; }
     virtual DX12SwapChain* CastToDX12() { return nullptr; }
     virtual OGLSwapChain* CastToOGL() { return nullptr; }
+
+    virtual std::vector<SyncPoint> GetWaitPoints(uint32_t _frameIndex) = 0;
+    virtual std::vector<SyncPoint> GetSignalPoints(uint32_t _frameIndex) = 0;
 
 public:
 

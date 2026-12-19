@@ -261,8 +261,8 @@ TEST(VKRHITest, Texture)
 
 	cmdBuffer->Close();
 
-	const SyncPoint sync{};
-	device.GetGraphicsQueue()->SubmitCommandBuffer(cmdBuffer, sync, sync);
+	ICommandBuffer* submitCmdBuffers[] = { cmdBuffer };
+	graphicsQueue.SubmitCommandBuffer(submitCmdBuffers, {}, {});
 
 	device.GetGraphicsQueue()->WaitIdle();
 
@@ -458,8 +458,9 @@ TEST(VKRHITest, GraphicsRenderLoop)
 	cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT]->AddMemoryBarrier(&texture, infoIm2);
 	cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT]->Close();
 
-	const SyncPoint sync{};
-	graphicsQueue.SubmitCommandBuffer(cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT], sync, sync);
+
+	ICommandBuffer* submitCmdBuffers[] = { cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT] };
+	graphicsQueue.SubmitCommandBuffer(submitCmdBuffers, {}, {});
 
 	graphicsQueue.WaitIdle();
 
@@ -598,7 +599,8 @@ TEST(VKRHITest, GraphicsRenderLoop)
 
 		cCmdBuffer->Close();
 
-		graphicsQueue.SubmitCommandBuffer(cCmdBuffer, sync, sync);
+		submitCmdBuffers[0] = { cCmdBuffer };
+		graphicsQueue.SubmitCommandBuffer(submitCmdBuffers, swapChain.GetWaitPoints(frameIndex), swapChain.GetSignalPoints(frameIndex));
 
 		swapChain.Present(&device, &graphicsQueue, frameIndex);
 

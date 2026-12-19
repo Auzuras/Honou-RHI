@@ -1,5 +1,6 @@
 #include <VKRHI/VKFence.h>
 
+#include <VKRHI/VKInstance.h>
 #include <VKRHI/VKDevice.h>
 
 void VKFence::CreateFence(IDevice* _device)
@@ -24,6 +25,20 @@ void VKFence::DestroyFence(IDevice* _device)
 {
 	const VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
 	vkDestroySemaphore(lDevice, m_Semaphore, nullptr);
+}
+
+void VKFence::SetName(IDevice* _device, const char* _name)
+{
+	const VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
+
+	const VkDebugUtilsObjectNameInfoEXT objectNameInfo{
+		.sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT,
+		.objectType = VK_OBJECT_TYPE_SEMAPHORE,
+		.objectHandle = reinterpret_cast<uint64_t>(m_Semaphore),
+		.pObjectName = _name
+	};
+
+	Hounou::Internal::vkSetDebugUtilsObjectNameEXT(lDevice, &objectNameInfo);
 }
 
 void VKFence::SignalGPU(IDevice* _device, uint64_t _value)

@@ -8,6 +8,8 @@
 #include <vector>
 #include <array>
 
+class VKFence;
+
 class VKSwapChain : public ISwapChain
 {
 public:
@@ -23,6 +25,9 @@ public:
     VKSwapChain* CastToVK() override final { return this; }
     DX12SwapChain* CastToDX12() override final { return nullptr; }
     OGLSwapChain* CastToOGL() override final { return nullptr; }
+
+    std::vector<SyncPoint> GetWaitPoints(uint32_t _frameIndex) override final;
+    std::vector<SyncPoint> GetSignalPoints(uint32_t _frameIndex) override final;
 
 private:
 
@@ -40,8 +45,8 @@ private:
     VkSurfaceKHR m_Surface = VK_NULL_HANDLE;
 
     // Internal synchro objects
-    std::array<VkSemaphore, ISwapChain::MAX_FRAMES_IN_FLIGHT> m_ImageSemaphores = {};
-    std::vector<VkSemaphore> m_RenderFinishedSemaphores = {};
+    std::array<VKFence*, ISwapChain::MAX_FRAMES_IN_FLIGHT> m_ImageSemaphores = {};
+    std::vector<VKFence*> m_RenderFinishedSemaphores = {};
 };
 
 #endif //HONOU_RHI_VKSWAPCHAIN_H

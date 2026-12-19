@@ -17,6 +17,8 @@ public:
 	virtual void CreateFence(IDevice* _device) = 0;
 	virtual void DestroyFence(IDevice* _device) = 0;
 
+	virtual void SetName(IDevice* _device, const char* _name) = 0;
+
 	virtual void SignalGPU(IDevice* _device, uint64_t _value) = 0;
 	virtual void WaitCPU(IDevice* _device, uint64_t _value) = 0;
 	virtual uint64_t GetCompletedValue(IDevice* _device) = 0;

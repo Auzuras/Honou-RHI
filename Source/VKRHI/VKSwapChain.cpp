@@ -82,12 +82,15 @@ uint32_t VKSwapChain::Acquire(IDevice* _device, uint32_t _frameIndex)
         p_SwapChainFence->WaitCPU(_device, p_FenceValues[_frameIndex]);
     }
 
-    VkResult result = vkAcquireNextImageKHR(lDevice, m_SwapChain, UINT64_MAX, m_ImageSemaphores[_frameIndex], VK_NULL_HANDLE, &p_CurrentImageIndex);
+    VkResult result = vkAcquireNextImageKHR(lDevice, m_SwapChain, UINT64_MAX, m_ImageSemaphores[_frameIndex]->m_Semaphore, VK_NULL_HANDLE, &p_CurrentImageIndex);
 
     if (result != VK_SUCCESS)
     {
         result = result;
     }
+
+    const uint64_t signalValue = ++p_NextFenceValue;
+    p_FenceValues[_frameIndex] = signalValue;
 
     return p_CurrentImageIndex;
 }
@@ -97,51 +100,10 @@ void VKSwapChain::Present(IDevice* _device, IQueue* _presentQueue, uint32_t _fra
     const VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
     const VkQueue queue = _presentQueue->CastToVK()->GetRaw();
 
-    VkPipelineStageFlags waitStages = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
-    
-    const uint64_t signalValue = ++p_NextFenceValue;
-    p_FenceValues[_frameIndex] = signalValue;
-
-    const VkPipelineStageFlags2 waitStage = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
-
-    const VkSemaphoreSubmitInfo waitInfo{
-        .sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-        .semaphore = m_ImageSemaphores[_frameIndex],
-        .value = 0,
-        .stageMask = waitStage
-    };
-
-    const VkSemaphoreSubmitInfo signalInfos[]{
-        {
-            .sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-            .semaphore = m_RenderFinishedSemaphores[p_CurrentImageIndex],
-            .value = 0,
-            .stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT
-        },
-        {
-            .sType = VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO,
-            .semaphore = p_SwapChainFence->CastToVK()->GetRaw(),
-            .value = signalValue,
-            .stageMask = VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT
-        }
-    };
-
-    // This submit is used here to hide 
-    // the internal synchronization of the swapchain unique to vulkan
-    const VkSubmitInfo2 submitInfo{
-        .sType = VK_STRUCTURE_TYPE_SUBMIT_INFO_2,
-        .waitSemaphoreInfoCount = 1,
-        .pWaitSemaphoreInfos = &waitInfo,
-        .signalSemaphoreInfoCount = 2,
-        .pSignalSemaphoreInfos = signalInfos
-    };
-
-    vkQueueSubmit2(queue, 1, &submitInfo, VK_NULL_HANDLE);
-
     VkPresentInfoKHR presentInfo{
         .sType = VK_STRUCTURE_TYPE_PRESENT_INFO_KHR,
         .waitSemaphoreCount = 1,
-        .pWaitSemaphores = &m_RenderFinishedSemaphores[p_CurrentImageIndex],
+        .pWaitSemaphores = &m_RenderFinishedSemaphores[p_CurrentImageIndex]->m_Semaphore,
         .swapchainCount = 1,
         .pSwapchains = &m_SwapChain,
         .pImageIndices = &p_CurrentImageIndex
@@ -153,6 +115,31 @@ void VKSwapChain::Present(IDevice* _device, IQueue* _presentQueue, uint32_t _fra
     {
         result = result;
     }
+}
+
+std::vector<SyncPoint> VKSwapChain::GetWaitPoints(uint32_t _frameIndex)
+{
+    const SyncPoint imageWaitPoint{
+        .fence          =   m_ImageSemaphores[_frameIndex],
+        .fenceValue     =   0
+    };
+
+    return { imageWaitPoint };
+}
+
+std::vector<SyncPoint> VKSwapChain::GetSignalPoints(uint32_t _frameIndex)
+{
+    const SyncPoint fenceWaitPoint{
+        .fence          =   p_SwapChainFence,
+        .fenceValue     =   p_FenceValues[_frameIndex]
+    };
+
+    const SyncPoint renderSignalpoint{
+        .fence          =   m_RenderFinishedSemaphores[p_CurrentImageIndex],
+        .fenceValue     =   0
+    };
+
+    return { fenceWaitPoint, renderSignalpoint };
 }
 
 void VKSwapChain::CreateSwapChainImages(IDevice* _device, uint32_t _width, uint32_t _height)
@@ -201,18 +188,43 @@ void VKSwapChain::CreateSwapChainSyncObjects(IDevice* _device)
 
     for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
     {
-        vkCreateSemaphore(lDevice, &semaphoreCI, VK_NULL_HANDLE, &m_ImageSemaphores[i]);
+        m_ImageSemaphores[i] = new VKFence();
+        vkCreateSemaphore(lDevice, &semaphoreCI, VK_NULL_HANDLE, &m_ImageSemaphores[i]->m_Semaphore);
+
+        std::string name = "Hounou RHI - Image Semaphore " + std::to_string(i);
+
+        const VkDebugUtilsObjectNameInfoEXT objectNameInfo{
+            .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT,
+            .objectType = VK_OBJECT_TYPE_SEMAPHORE,
+            .objectHandle = reinterpret_cast<uint64_t>(m_ImageSemaphores[i]->m_Semaphore),
+            .pObjectName = name.c_str()
+        };
+
+        Hounou::Internal::vkSetDebugUtilsObjectNameEXT(lDevice, &objectNameInfo);
     }
 
     m_RenderFinishedSemaphores.resize(p_SwapChainImagesCount);
 
     for (size_t i = 0; i < p_SwapChainImagesCount; ++i)
     {
-        vkCreateSemaphore(lDevice, &semaphoreCI, VK_NULL_HANDLE, &m_RenderFinishedSemaphores[i]);
+        m_RenderFinishedSemaphores[i] = new VKFence();
+        vkCreateSemaphore(lDevice, &semaphoreCI, VK_NULL_HANDLE, &m_RenderFinishedSemaphores[i]->m_Semaphore);
+
+        std::string name = "Hounou RHI - Render Finished Semaphore " + std::to_string(i);
+
+        const VkDebugUtilsObjectNameInfoEXT objectNameInfo{
+            .sType = VK_STRUCTURE_TYPE_DEBUG_UTILS_OBJECT_NAME_INFO_EXT,
+            .objectType = VK_OBJECT_TYPE_SEMAPHORE,
+            .objectHandle = reinterpret_cast<uint64_t>(m_RenderFinishedSemaphores[i]->m_Semaphore),
+            .pObjectName = name.c_str()
+        };
+
+        Hounou::Internal::vkSetDebugUtilsObjectNameEXT(lDevice, &objectNameInfo);
     }
 
     p_SwapChainFence = new VKFence();
     p_SwapChainFence->CreateFence(_device);
+    p_SwapChainFence->SetName(_device, "Hounou RHI - Swap Chain Fence");
 }
 
 void VKSwapChain::DestroySwapChainSyncObjects(IDevice* _device)
@@ -221,12 +233,14 @@ void VKSwapChain::DestroySwapChainSyncObjects(IDevice* _device)
 
     for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
     {
-        vkDestroySemaphore(lDevice, m_ImageSemaphores[i], VK_NULL_HANDLE);
+        vkDestroySemaphore(lDevice, m_ImageSemaphores[i]->m_Semaphore, VK_NULL_HANDLE);
+        delete m_ImageSemaphores[i];
     }
 
     for (size_t i = 0; i < p_SwapChainImagesCount; ++i)
     {
-        vkDestroySemaphore(lDevice, m_RenderFinishedSemaphores[i], VK_NULL_HANDLE);
+        vkDestroySemaphore(lDevice, m_RenderFinishedSemaphores[i]->m_Semaphore, VK_NULL_HANDLE);
+        delete m_RenderFinishedSemaphores[i];
     }
 
     m_RenderFinishedSemaphores.clear();

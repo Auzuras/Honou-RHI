@@ -18,41 +18,47 @@ void VKQueue::CreateQueue(IDevice* _device, Type _queueType)
 	vkGetDeviceQueue(lDevice, 0, 0, &m_Queue);
 }
 
-void VKQueue::SubmitCommandBuffer(ICommandBuffer* _commandBuffer, const SyncPoint& _waitPoint, const SyncPoint& _signalPoint)
+void VKQueue::SubmitCommandBuffer(std::span<ICommandBuffer*> _commandBuffers, std::span<const SyncPoint> _waitPoints, std::span<const SyncPoint> _signalPoints)
 {
-	const VkCommandBuffer cmdBuffer = _commandBuffer->CastToVK()->GetRaw();
+	std::vector<VkSemaphoreSubmitInfo> waitPointsInfo(_waitPoints.size());
+	for (size_t i = 0; i < waitPointsInfo.size(); ++i)
+	{
+		waitPointsInfo[i].sType			=	VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
+		waitPointsInfo[i].semaphore		=	_waitPoints[i].fence->CastToVK()->GetRaw();
+		waitPointsInfo[i].value			=	_waitPoints[i].fenceValue;
+		waitPointsInfo[i].stageMask		=	VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+	}
 
-	VkPipelineStageFlags waitStages = VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
+	std::vector<VkCommandBufferSubmitInfo> cmdBuffersInfo(_commandBuffers.size());
+	for (size_t i = 0; i < cmdBuffersInfo.size(); ++i)
+	{
+		cmdBuffersInfo[i].sType = VK_STRUCTURE_TYPE_COMMAND_BUFFER_SUBMIT_INFO;
+		cmdBuffersInfo[i].commandBuffer = _commandBuffers[i]->CastToVK()->GetRaw();
+	}
 
-	const VkSemaphore waitPoint = _waitPoint.fence ? _waitPoint.fence->CastToVK()->GetRaw() : VK_NULL_HANDLE;
-	const VkSemaphore signalPoint = _signalPoint.fence ? _signalPoint.fence->CastToVK()->GetRaw() : VK_NULL_HANDLE;
+	std::vector<VkSemaphoreSubmitInfo> signalPointsInfo(_signalPoints.size());
+	for (size_t i = 0; i < signalPointsInfo.size(); ++i)
+	{
+		signalPointsInfo[i].sType		=	VK_STRUCTURE_TYPE_SEMAPHORE_SUBMIT_INFO;
+		signalPointsInfo[i].semaphore	=	_signalPoints[i].fence->CastToVK()->GetRaw();
+		signalPointsInfo[i].value		=	_signalPoints[i].fenceValue;
+		signalPointsInfo[i].stageMask	=	VK_PIPELINE_STAGE_2_ALL_COMMANDS_BIT;
+	}
 
-	const VkTimelineSemaphoreSubmitInfo timelineSemaphoreInfo{
-		.sType = VK_STRUCTURE_TYPE_TIMELINE_SEMAPHORE_SUBMIT_INFO,
+	const VkSubmitInfo2 submitInfo{
+		.sType						=	VK_STRUCTURE_TYPE_SUBMIT_INFO_2,
 
-		.waitSemaphoreValueCount = _waitPoint.fence ? 1ul : 0ul,
-		.pWaitSemaphoreValues = &_waitPoint.fenceValue,
+		.waitSemaphoreInfoCount		=	static_cast<uint32_t>(waitPointsInfo.size()),
+		.pWaitSemaphoreInfos		=	waitPointsInfo.data(),
 
-		.signalSemaphoreValueCount = _signalPoint.fence ? 1ul : 0ul,
-		.pSignalSemaphoreValues = &_signalPoint.fenceValue
+		.commandBufferInfoCount		=	static_cast<uint32_t>(cmdBuffersInfo.size()),
+		.pCommandBufferInfos		=	cmdBuffersInfo.data(),
+
+		.signalSemaphoreInfoCount	=	static_cast<uint32_t>(signalPointsInfo.size()),
+		.pSignalSemaphoreInfos		=	signalPointsInfo.data()
 	};
 
-	const VkSubmitInfo submitInfo{
-		.sType = VK_STRUCTURE_TYPE_SUBMIT_INFO,
-		.pNext = &timelineSemaphoreInfo,
-
-		.waitSemaphoreCount = _waitPoint.fence ? 1ul : 0ul,
-		.pWaitSemaphores = &waitPoint,
-		.pWaitDstStageMask = &waitStages,
-
-		.commandBufferCount = 1,
-		.pCommandBuffers = &cmdBuffer,
-
-		.signalSemaphoreCount = _signalPoint.fence ? 1ul : 0ul,
-		.pSignalSemaphores = &signalPoint
-	};
-
-	vkQueueSubmit(m_Queue, 1, &submitInfo, VK_NULL_HANDLE);
+	vkQueueSubmit2(m_Queue, 1, &submitInfo, VK_NULL_HANDLE);
 }
 
 void VKQueue::WaitIdle()

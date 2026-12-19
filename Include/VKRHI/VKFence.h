@@ -13,6 +13,8 @@ public:
 	void CreateFence(IDevice* _device) override final;
 	void DestroyFence(IDevice* _device) override final;
 
+	void SetName(IDevice* _device, const char* _name) override final;
+
 	void SignalGPU(IDevice* _device, uint64_t _value) override final;
 	void WaitCPU(IDevice* _device, uint64_t _value) override final;
 	uint64_t GetCompletedValue(IDevice* _device) override final;
@@ -24,6 +26,8 @@ public:
 	[[nodiscard]] VkSemaphore const GetRaw() const { return m_Semaphore; }
 
 private:
+
+	friend class VKSwapChain;
 
 	VkSemaphore m_Semaphore = VK_NULL_HANDLE;
 };

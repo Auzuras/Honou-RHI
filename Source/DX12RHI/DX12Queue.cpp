@@ -3,6 +3,8 @@
 #include <DX12RHI/DX12Device.h>
 #include <DX12RHI/DX12CommandBuffer.h>
 
+#include <vector>
+
 void DX12Queue::CreateQueue(IDevice* _device, Type _queueType)
 {
 	ID3D12Device* const device = _device->CastToDX12()->GetRaw();
@@ -20,13 +22,15 @@ void DX12Queue::CreateQueue(IDevice* _device, Type _queueType)
 	_device->SetGraphicsQueue(this);
 }
 
-void DX12Queue::SubmitCommandBuffer(ICommandBuffer* _commandBuffer, const SyncPoint& _waitPoint, const SyncPoint& _signalPoint)
+void DX12Queue::SubmitCommandBuffer(std::span<ICommandBuffer*> _commandBuffers, std::span<const SyncPoint> _waitPoints, std::span<const SyncPoint> _signalPoints)
 {
-	ID3D12CommandList* cmdLists[] = {
-	_commandBuffer->CastToDX12()->GetRaw()
-	};
+	std::vector<ID3D12CommandList*> cmdLists(_commandBuffers.size());
+	for (size_t i = 0; i < cmdLists.size(); ++i)
+	{
+		cmdLists[i] = _commandBuffers[i]->CastToDX12()->GetRaw();
+	}
 
-	m_Queue->ExecuteCommandLists(1, cmdLists);
+	m_Queue->ExecuteCommandLists(1, cmdLists.data());
 }
 
 void DX12Queue::WaitIdle()

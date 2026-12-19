@@ -18,7 +18,7 @@ void DX12DescriptorAllocator::CreateDescriptorAllocator(IDevice* _device)
 
 void DX12DescriptorAllocator::DestroyDescriptorAllocator(IDevice* _device)
 {
-
+	m_DescriptorHeap = nullptr;
 }
 
 std::vector<IDescriptor*> DX12DescriptorAllocator::AllocateDescriptors(IDevice* _device, IPipeline* _pipeline, uint32_t _count)
