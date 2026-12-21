@@ -21,13 +21,13 @@ void VKDescriptor::Update(IDevice* _device, IBuffer* _buffer, uint32_t _binding)
 	vkUpdateDescriptorSets(lDevice, 1, &descriptorWrite, 0, nullptr);
 }
 
-void VKDescriptor::Update(IDevice* _device, IImage* _image, uint32_t _binding) const
+void VKDescriptor::Update(IDevice* _device, IImage* _image, uint32_t _binding, bool _storage) const
 {
 	const VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
 
 	const VkDescriptorImageInfo imageInfo{
 		.imageView		=	_image->CastToVK()->GetRawImageView(),
-		.imageLayout	=	VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
+		.imageLayout	=	_storage ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
 	};
 
 	const VkWriteDescriptorSet descriptorWrite{
@@ -36,7 +36,7 @@ void VKDescriptor::Update(IDevice* _device, IImage* _image, uint32_t _binding) c
 		.dstBinding			=	_binding,
 		.dstArrayElement	=	0,
 		.descriptorCount	=	1,
-		.descriptorType		=	VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
+		.descriptorType		=	_storage ? VK_DESCRIPTOR_TYPE_STORAGE_IMAGE : VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE,
 		.pImageInfo			=	&imageInfo
 	};
 

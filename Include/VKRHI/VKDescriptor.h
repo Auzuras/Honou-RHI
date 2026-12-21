@@ -11,7 +11,7 @@ public:
 	~VKDescriptor() override final = default;
 
 	void Update(IDevice* _device, IBuffer* _buffer, uint32_t _binding) const override final;
-	void Update(IDevice* _device, IImage* _image, uint32_t _binding) const override final;
+	void Update(IDevice* _device, IImage* _image, uint32_t _binding, bool _storage = false) const override final;
 	void Update(IDevice* _device, ISampler* _sampler, uint32_t _binding) const override final;
 
 	VKDescriptor* CastToVK() override final { return this; }
