@@ -10,9 +10,6 @@ class IDevice;
 class ISurface;
 class IImage;
 class IQueue;
-class IFence;
-
-struct SyncPoint;
 
 #include <vector>
 #include <array>
@@ -20,6 +17,8 @@ struct SyncPoint;
 
 #define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
+
+#include <RHI/IFence.h>
 
 class ISwapChain
 {

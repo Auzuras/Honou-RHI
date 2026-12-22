@@ -96,12 +96,12 @@ void DX12SwapChain::Present(IDevice* _device, IQueue* _presentQueue, uint32_t _f
 
 std::vector<SyncPoint> DX12SwapChain::GetWaitPoints(uint32_t _frameIndex)
 {
-	return { };
+	return std::vector<SyncPoint>();
 }
 
 std::vector<SyncPoint> DX12SwapChain::GetSignalPoints(uint32_t _frameIndex)
 {
-	return { };
+	return std::vector<SyncPoint>();
 }
 
 void DX12SwapChain::CreateSwapChainImages(IDevice* _device, uint32_t _width, uint32_t _height)

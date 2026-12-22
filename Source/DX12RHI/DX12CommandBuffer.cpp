@@ -114,6 +114,7 @@ void DX12CommandBuffer::BindPipeline(IPipeline* _pipeline) const
 	ID3D12PipelineState* const pipeline = _pipeline->CastToDX12()->GetRaw();
 
 	m_CommandBuffer->SetPipelineState(pipeline);
+	m_CommandBuffer->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	m_CommandBuffer->SetGraphicsRootSignature(_pipeline->CastToDX12()->GetLayout());
 }
 
@@ -273,10 +274,10 @@ void DX12CommandBuffer::DispatchIndirect(IBuffer* _buffer, uint32_t _offset) con
 
 void DX12CommandBuffer::AddLabel(const char* _name, const std::array<float, 4>& _color) const
 {
-	m_CommandBuffer->BeginEvent(0, _name, static_cast<UINT>(std::strlen(_name) + 1));
+	//m_CommandBuffer->BeginEvent(0, _name, static_cast<UINT>(std::strlen(_name) + 1));
 }
 
 void DX12CommandBuffer::EndLabel() const
 {
-	m_CommandBuffer->EndEvent();
+	//m_CommandBuffer->EndEvent();
 }

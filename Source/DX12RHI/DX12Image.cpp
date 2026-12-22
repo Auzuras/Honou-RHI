@@ -2,6 +2,20 @@
 
 #include <DX12RHI/DX12Device.h>
 
+static D3D12_RESOURCE_FLAGS ToDX12ImageUsage(uint64_t _usage)
+{
+    D3D12_RESOURCE_FLAGS flags = D3D12_RESOURCE_FLAG_NONE;
+
+    if (_usage & (uint64_t)IImage::Usage::HOUNOU_USAGE_COLOR_ATTACHMENT)
+        flags |= D3D12_RESOURCE_FLAG_ALLOW_RENDER_TARGET;
+    if (_usage & (uint64_t)IImage::Usage::HOUNOU_USAGE_DEPTH_STENCIL_ATTACHMENT)
+        flags |= D3D12_RESOURCE_FLAG_ALLOW_DEPTH_STENCIL;
+    if (_usage & (uint64_t)IImage::Usage::HOUNOU_USAGE_STORAGE)
+        flags |= D3D12_RESOURCE_FLAG_ALLOW_UNORDERED_ACCESS;
+
+    return flags;
+}
+
 void DX12Image::CreateImage(IDevice* _device, const Description& _description)
 {
 	Microsoft::WRL::ComPtr<ID3D12Device> device = _device->CastToDX12()->GetRaw();
@@ -23,7 +37,7 @@ void DX12Image::CreateImage(IDevice* _device, const Description& _description)
 			.Quality		=	0
 		},
 		.Layout				=	D3D12_TEXTURE_LAYOUT_UNKNOWN,
-		.Flags				=	D3D12_RESOURCE_FLAG_NONE
+		.Flags				=	ToDX12ImageUsage(static_cast<uint64_t>(_description.usage))
 	};
 
 	// TODO: Clear value

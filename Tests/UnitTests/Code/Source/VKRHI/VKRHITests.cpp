@@ -460,7 +460,6 @@ TEST(VKRHITest, GraphicsRenderLoop)
 	cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT]->AddMemoryBarrier(&texture, infoIm2);
 	cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT]->Close();
 
-
 	ICommandBuffer* submitCmdBuffers[] = { cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT] };
 	graphicsQueue.SubmitCommandBuffer(submitCmdBuffers, {}, {});
 
