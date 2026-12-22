@@ -25,6 +25,9 @@ public:
     DX12SwapChain* CastToDX12() override final { return this; }
     OGLSwapChain* CastToOGL() override final { return nullptr; }
 
+    std::vector<SyncPoint> GetWaitPoints(uint32_t _frameIndex) override final;
+    std::vector<SyncPoint> GetSignalPoints(uint32_t _frameIndex) override final;
+
 private:
 
     void CreateSwapChainImages(IDevice* _device, uint32_t _width, uint32_t _height);

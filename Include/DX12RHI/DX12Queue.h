@@ -26,6 +26,10 @@ public:
 private:
 	
 	Microsoft::WRL::ComPtr<ID3D12CommandQueue> m_Queue = nullptr;
+
+	HANDLE m_QueueEvent = nullptr;
+	Microsoft::WRL::ComPtr<ID3D12Fence> m_QueueFence = nullptr;
+	uint32_t m_QueueFenceValue = 1u;
 };
 
 static inline D3D12_COMMAND_LIST_TYPE MapToDX12Type(const IQueue::Type _type)

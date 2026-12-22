@@ -94,6 +94,16 @@ void DX12SwapChain::Present(IDevice* _device, IQueue* _presentQueue, uint32_t _f
 	queue->Signal(m_SwapChainFence.Get(), cFence);
 }
 
+std::vector<SyncPoint> DX12SwapChain::GetWaitPoints(uint32_t _frameIndex)
+{
+	return { };
+}
+
+std::vector<SyncPoint> DX12SwapChain::GetSignalPoints(uint32_t _frameIndex)
+{
+	return { };
+}
+
 void DX12SwapChain::CreateSwapChainImages(IDevice* _device, uint32_t _width, uint32_t _height)
 {
 	const IImage::Description desc{

@@ -14,12 +14,18 @@ void DX12Queue::CreateQueue(IDevice* _device, Type _queueType)
 		.Flags = D3D12_COMMAND_QUEUE_FLAG_NONE
 	};
 
-	const HRESULT result = device->CreateCommandQueue(&cmdQueueDesc, IID_PPV_ARGS(&m_Queue));
+	HRESULT result = device->CreateCommandQueue(&cmdQueueDesc, IID_PPV_ARGS(&m_Queue));
 	if (FAILED(result))
 	{
 	}
 
 	_device->SetGraphicsQueue(this);
+
+	result = device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&m_QueueFence));
+
+	if (FAILED(result))
+	{
+	}
 }
 
 void DX12Queue::SubmitCommandBuffer(std::span<ICommandBuffer*> _commandBuffers, std::span<const SyncPoint> _waitPoints, std::span<const SyncPoint> _signalPoints)
@@ -35,4 +41,11 @@ void DX12Queue::SubmitCommandBuffer(std::span<ICommandBuffer*> _commandBuffers, 
 
 void DX12Queue::WaitIdle()
 {
+	// Similar implementation DX12Fence
+	m_Queue->Signal(m_QueueFence.Get(), m_QueueFenceValue);
+
+	m_QueueFence->SetEventOnCompletion(m_QueueFenceValue, m_QueueEvent);
+	WaitForSingleObject(m_QueueEvent, INFINITE);
+
+	++m_QueueFenceValue;
 }

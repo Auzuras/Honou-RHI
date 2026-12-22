@@ -7,7 +7,7 @@ void DX12Instance::CreateInstance()
 {
 	UINT dxgiFactoryFlags = 0;
 
-	Microsoft::WRL::ComPtr<ID3D12Debug1> debugController = nullptr;
+	Microsoft::WRL::ComPtr<ID3D12Debug4> debugController = nullptr;
 	const HRESULT debuggerResult = D3D12GetDebugInterface(IID_PPV_ARGS(&debugController));
 	
 	if (SUCCEEDED(debuggerResult))
