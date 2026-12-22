@@ -46,6 +46,7 @@ public:
     virtual void Present(IDevice* _device, IQueue* _presentQueue, uint32_t _frameIndex) = 0;
 
     IImage* GetCurrentImage() const { return p_SwapChainImages[p_CurrentImageIndex]; }
+    IImage* GetImage(size_t _index) const { return p_SwapChainImages[_index]; }
 
     virtual VKSwapChain* CastToVK() { return nullptr; }
     virtual DX12SwapChain* CastToDX12() { return nullptr; }

@@ -100,10 +100,10 @@ void VKCommandBuffer::Reset() const
 	vkResetCommandBuffer(m_CommandBuffer, 0);
 }
 
-void VKCommandBuffer::BeginRendering(IImage* _image, IImage* _depth, uint32_t _width, uint32_t _height) const
+void VKCommandBuffer::BeginRendering(void* _image, void* _depth, uint32_t _width, uint32_t _height) const
 {
-	const VkImageView imageview = _image->CastToVK()->GetRawImageView();
-	const VkImageView depthview = _depth ? _depth->CastToVK()->GetRawImageView() : VK_NULL_HANDLE;
+	const VkImageView imageview = reinterpret_cast<IImage*>(_image)->CastToVK()->GetRawImageView();
+	const VkImageView depthview = _depth ? reinterpret_cast<IImage*>(_depth)->CastToVK()->GetRawImageView() : VK_NULL_HANDLE;
 
 	const VkRenderingAttachmentInfo colorAttachmentInfo{
 		.sType			=	VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
@@ -163,9 +163,9 @@ void VKCommandBuffer::SetViewport(float _width, float _height) const
 {
 	VkViewport viewport{
 		.x			=	0.f,
-		.y			=	0.f,
+		.y			=	_height,
 		.width		=	_width,
-		.height		=	_height,
+		.height		=	-_height,
 		.minDepth	=	0.f,
 		.maxDepth	=	1.f
 	};

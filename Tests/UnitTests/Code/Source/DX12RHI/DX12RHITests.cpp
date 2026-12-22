@@ -331,43 +331,43 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 	depthBuffer.CreateImage(&device, depth);
 
 	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> scRTVHeap{};
-	//MPtr<ID3D12DescriptorHeap> sdepthRTVHeap{};
-	//{
-	//	// SwapChain images
-	//	{
-	//		const D3D12_DESCRIPTOR_HEAP_DESC descriptorDesc{
-	//			.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
-	//			.NumDescriptors = MAX_FRAMES_IN_FLIGHT,
-	//			.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
-	//			.NodeMask = 0,
-	//		};
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> sdepthRTVHeap{};
+	{
+		// SwapChain images
+		{
+			const D3D12_DESCRIPTOR_HEAP_DESC descriptorDesc{
+				.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
+				.NumDescriptors = ISwapChain::MAX_FRAMES_IN_FLIGHT,
+				.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
+				.NodeMask = 0,
+			};
 
-	//		device->CreateDescriptorHeap(&descriptorDesc, IID_PPV_ARGS(&scRTVHeap));
+			device.GetRaw()->CreateDescriptorHeap(&descriptorDesc, IID_PPV_ARGS(&scRTVHeap));
 
-	//		D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = scRTVHeap->GetCPUDescriptorHandleForHeapStart();
-	//		const UINT rtvOffset = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+			D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = scRTVHeap->GetCPUDescriptorHandleForHeapStart();
+			const UINT rtvOffset = device.GetRaw()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
 
-	//		for (uint32_t i = 0; i < MAX_FRAMES_IN_FLIGHT; ++i)
-	//		{
-	//			device->CreateRenderTargetView(scImages[i].Get(), nullptr, rtvHandle);
-	//			rtvHandle.ptr += rtvOffset;
-	//		}
-	//	}
+			for (uint32_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
+			{
+				device.GetRaw()->CreateRenderTargetView(swapChain.GetImage(i)->CastToDX12()->GetRaw(), nullptr, rtvHandle);
+				rtvHandle.ptr += rtvOffset;
+			}
+		}
 
-	//	// Depth
-	//	{
+		// Depth
+		{
 
-	//		const D3D12_DESCRIPTOR_HEAP_DESC descriptorDesc{
-	//			.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV,
-	//			.NumDescriptors = 1,
-	//			.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
-	//			.NodeMask = 0,
-	//		};
+			const D3D12_DESCRIPTOR_HEAP_DESC descriptorDesc{
+				.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV,
+				.NumDescriptors = 1,
+				.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
+				.NodeMask = 0,
+			};
 
-	//		device->CreateDescriptorHeap(&descriptorDesc, IID_PPV_ARGS(&sdepthRTVHeap));
-	//		device->CreateDepthStencilView(scDepth.Get(), nullptr, sdepthRTVHeap->GetCPUDescriptorHandleForHeapStart());
-	//	}
-	//}
+			device.GetRaw()->CreateDescriptorHeap(&descriptorDesc, IID_PPV_ARGS(&sdepthRTVHeap));
+			device.GetRaw()->CreateDepthStencilView(depthBuffer.GetRaw(), nullptr, sdepthRTVHeap->GetCPUDescriptorHandleForHeapStart());
+		}
+	}
 
 	DX12ShaderModule vertSM;
 	vertSM.CreateShaderModule(&device, IShaderModule::GetShaderData("Assets/Shaders/Unlit/DX12/Unlit_VERT.cso"));
@@ -421,6 +421,7 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 	const IBuffer::Description vertexDesc{
 		.usage = IBuffer::Usage::USAGE_VERTEX_BUFFER,
 		.size = sizeof(Vertex) * vertices.size(),
+		.stride = sizeof(Vertex),
 		.data = vertices.data()
 	};
 
@@ -476,7 +477,6 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 			.access = ICommandBuffer::Access::TRANSFER_WRITE
 		}
 	};
-
 	cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT]->AddMemoryBarrier(&texture, infoIm);
 
 	cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT]->Copy(&texture, &stagingBuffer);
@@ -508,52 +508,52 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 	stbi_image_free(data);
 
-	// Descriptor heaps
-	//MPtr<ID3D12DescriptorHeap> textureDescriptor{};
-	//MPtr<ID3D12DescriptorHeap> samplerDescriptor{};
-	//{
-	//	const D3D12_DESCRIPTOR_HEAP_DESC texDesc{
-	//		.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
-	//		.NumDescriptors = 1,
-	//		.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE
-	//	};
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> textureDescriptor{};
+	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> samplerDescriptor{};
+	{
+		const D3D12_DESCRIPTOR_HEAP_DESC texDesc{
+			.Type = D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV,
+			.NumDescriptors = 1,
+			.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE
+		};
 
-	//	device->CreateDescriptorHeap(&texDesc, IID_PPV_ARGS(&textureDescriptor));
+		device.GetRaw()->CreateDescriptorHeap(&texDesc, IID_PPV_ARGS(&textureDescriptor));
 
-	//	const D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{
-	//		.Format = DXGI_FORMAT_R8G8B8A8_UNORM,
-	//		.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D,
-	//		.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
-	//		.Texture2D{
-	//			.MipLevels = 1
-	//		}
-	//	};
+		const D3D12_SHADER_RESOURCE_VIEW_DESC srvDesc{
 
-	//	device->CreateShaderResourceView(texture.Get(), &srvDesc, textureDescriptor->GetCPUDescriptorHandleForHeapStart());
+			.Format = DXGI_FORMAT_R8G8B8A8_UNORM,
+			.ViewDimension = D3D12_SRV_DIMENSION_TEXTURE2D,
+			.Shader4ComponentMapping = D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
+			.Texture2D{
+				.MipLevels = 1
+			}
+		};
 
-	//	const D3D12_DESCRIPTOR_HEAP_DESC samplerDescriptorDesc{
-	//		.Type = D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER,
-	//		.NumDescriptors = 1,
-	//		.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE
-	//	};
+		device.GetRaw()->CreateShaderResourceView(texture.GetRaw(), &srvDesc, textureDescriptor->GetCPUDescriptorHandleForHeapStart());
 
-	//	device->CreateDescriptorHeap(&samplerDescriptorDesc, IID_PPV_ARGS(&samplerDescriptor));
+		const D3D12_DESCRIPTOR_HEAP_DESC samplerDescriptorDesc{
+			.Type = D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER,
+			.NumDescriptors = 1,
+			.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE
+		};
 
-	//	const D3D12_SAMPLER_DESC samplerDesc{
-	//		.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR,
-	//		.AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
-	//		.AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
-	//		.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
-	//		.MipLODBias = 0.0f,
-	//		.MaxAnisotropy = 1,
-	//		.ComparisonFunc = D3D12_COMPARISON_FUNC_NEVER,
-	//		.BorderColor = { 0.f, 0.f, 0.f, 0.f },
-	//		.MinLOD = 0.0f,
-	//		.MaxLOD = D3D12_FLOAT32_MAX
-	//	};
+		device.GetRaw()->CreateDescriptorHeap(&samplerDescriptorDesc, IID_PPV_ARGS(&samplerDescriptor));
 
-	//	device->CreateSampler(&samplerDesc, samplerDescriptor->GetCPUDescriptorHandleForHeapStart());
-	//}
+		const D3D12_SAMPLER_DESC samplerDesc{
+			.Filter = D3D12_FILTER_MIN_MAG_MIP_LINEAR,
+			.AddressU = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+			.AddressV = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+			.AddressW = D3D12_TEXTURE_ADDRESS_MODE_WRAP,
+			.MipLODBias = 0.0f,
+			.MaxAnisotropy = 1,
+			.ComparisonFunc = D3D12_COMPARISON_FUNC_NEVER,
+			.BorderColor = { 0.f, 0.f, 0.f, 0.f },
+			.MinLOD = 0.0f,
+			.MaxLOD = D3D12_FLOAT32_MAX
+		};
+
+		device.GetRaw()->CreateSampler(&samplerDesc, samplerDescriptor->GetCPUDescriptorHandleForHeapStart());
+	}
 
 	uint32_t frameIndex = 0;
 
@@ -610,7 +610,13 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 		cCmdBuffer->AddLabel("Pipeline", { 0.0, 0.0, 1.0, 1.0 });
 
-		cCmdBuffer->BeginRendering(swapChain.GetCurrentImage(), &depthBuffer, window.GetWidth(), window.GetHeight());
+		D3D12_CPU_DESCRIPTOR_HANDLE scImageHandle = scRTVHeap->GetCPUDescriptorHandleForHeapStart();
+		const UINT rtvOffset = device.GetRaw()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
+		scImageHandle.ptr += rtvOffset * frameIndex;
+
+		D3D12_CPU_DESCRIPTOR_HANDLE depthHandle = sdepthRTVHeap->GetCPUDescriptorHandleForHeapStart();
+
+		cCmdBuffer->BeginRendering(&scImageHandle, &depthHandle, window.GetWidth(), window.GetHeight());
 
 		cCmdBuffer->SetViewport(window.GetWidth(), window.GetHeight());
 
@@ -633,21 +639,44 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 		constants.ProjectionView = VP.ViewMatrix(Vector3f(0.f, 0.f, 0.f), Vector3f(0.f, 0.f, 1.f), Vector3f(0.f, 1.f, 0.f));
 		constants.ProjectionView = constants.ProjectionView * VP.PerspectiveProjection(0.1f, 100.f, static_cast<float>(window.GetWidth()) / static_cast<float>(window.GetHeight()), 90.f * KM_DEG_2_RAD(float));
-		constants.Model = M.TRS(M.Translation(0.f, 2.5f, -5.f), M.XRotation(-180.f * KM_DEG_2_RAD(float)) * M.YRotation(rotation * KM_DEG_2_RAD(float)), M.Scaling(1.f, 1.f, 1.f)).Transpose();
+		constants.Model = M.TRS(M.Translation(0.f, -2.f, -5.f), M.YRotation(rotation * KM_DEG_2_RAD(float)), M.Scaling(1.f, 1.f, 1.f)).Transpose();
 		rotation += 25.f * dt;
 
-		//cCmdBuffer->BindConstants(&pipeline, 0, sizeof(constants), &constants);
+		ID3D12DescriptorHeap* heaps[] =
+		{
+			textureDescriptor.Get(),
+			samplerDescriptor.Get()
+		};
+			
+		cCmdBuffer->CastToDX12()->GetRaw()->SetDescriptorHeaps(_countof(heaps), heaps);
 
-		//VkDescriptorSet set = descriptors[frameIndex]->CastToVK()->GetRaw();
-		//vkCmdBindDescriptorSets(cCmdBuffer->CastToVK()->GetRaw(), VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.GetLayout(), 0, 1, &set, 0, nullptr);
+		cCmdBuffer->BindConstants(&pipeline, 0, sizeof(constants), &constants);
 
-		//cCmdBuffer->BindDescriptor(&pipeline, descriptors[frameIndex], 0);
+		cCmdBuffer->CastToDX12()->GetRaw()->SetGraphicsRootDescriptorTable(1, textureDescriptor->GetGPUDescriptorHandleForHeapStart());
+		cCmdBuffer->CastToDX12()->GetRaw()->SetGraphicsRootDescriptorTable(2, samplerDescriptor->GetGPUDescriptorHandleForHeapStart());
 
 		cCmdBuffer->DrawIndexed(static_cast<uint32_t>(indices.size()));
 
 		cCmdBuffer->EndRendering();
 
 		cCmdBuffer->EndLabel();
+
+		const ICommandBuffer::MemoryBarrierInfo infoDepth2{
+			.oldLayout = ICommandBuffer::Layout::DEPTH_STENCIL_OPTIMAL,
+			.newLayout = ICommandBuffer::Layout::UNDEFINED,
+
+			.syncSource{
+				.stages = ICommandBuffer::PipelineStage::EARLY_FRAGMENT_TEST,
+				.access = ICommandBuffer::Access::DEPTH_STENCIL_ATTACHMENT_WRITE
+			},
+
+			.syncDest{
+				.stages = ICommandBuffer::PipelineStage::LATE_FRAGMENT_TEST,
+				.access = ICommandBuffer::Access::DEPTH_STENCIL_ATTACHMENT_WRITE
+			}
+		};
+
+		cCmdBuffer->AddMemoryBarrier(&depthBuffer, infoDepth2);
 
 		const ICommandBuffer::MemoryBarrierInfo info2{
 			.oldLayout = ICommandBuffer::Layout::COLOR_OPTIMAL,

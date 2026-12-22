@@ -18,6 +18,9 @@ static D3D12_RESOURCE_FLAGS ToDX12ImageUsage(uint64_t _usage)
 
 void DX12Image::CreateImage(IDevice* _device, const Description& _description)
 {
+	p_Width = _description.width; p_Height = _description.height; p_ChannelCount = _description.channelCount;
+	p_Format = _description.format;
+
 	Microsoft::WRL::ComPtr<ID3D12Device> device = _device->CastToDX12()->GetRaw();
 
 	const D3D12_HEAP_PROPERTIES heap{
@@ -40,12 +43,12 @@ void DX12Image::CreateImage(IDevice* _device, const Description& _description)
 		.Flags				=	ToDX12ImageUsage(static_cast<uint64_t>(_description.usage))
 	};
 
-	// TODO: Clear value
-	HRESULT result = device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&m_Image));
+	const D3D12_CLEAR_VALUE depthClear{ .Format = MapToDX12Format(_description.format), .DepthStencil = { 1.0f, 0 } };
+	HRESULT result = device->CreateCommittedResource(&heap, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_COMMON, &depthClear, IID_PPV_ARGS(&m_Image));
 
 	if (FAILED(result))
 	{
-
+		// TODO: log
 	}
 	else
 	{

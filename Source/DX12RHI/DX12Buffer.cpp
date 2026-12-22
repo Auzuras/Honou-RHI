@@ -32,7 +32,7 @@ void DX12Buffer::CreateBuffer(IDevice* _device, const Description& _description)
 		.Flags = D3D12_RESOURCE_FLAG_NONE
 	};
 
-	HRESULT result = device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_COMMON, nullptr, IID_PPV_ARGS(&m_Buffer));
+	HRESULT result = device->CreateCommittedResource(&heapProperties, D3D12_HEAP_FLAG_NONE, &resourceDesc, D3D12_RESOURCE_STATE_GENERIC_READ, nullptr, IID_PPV_ARGS(&m_Buffer));
 
 	if (FAILED(result))
 	{

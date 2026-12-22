@@ -81,7 +81,7 @@ uint32_t DX12SwapChain::Acquire(IDevice* _device, uint32_t _frameIndex)
 
 	m_SwapChainFenceValues[p_CurrentImageIndex] = pFence + 1;
 
-	return 0;
+	return p_CurrentImageIndex;
 }
 
 void DX12SwapChain::Present(IDevice* _device, IQueue* _presentQueue, uint32_t _frameIndex)
@@ -123,7 +123,6 @@ void DX12SwapChain::CreateSwapChainImages(IDevice* _device, uint32_t _width, uin
 		}
 		else
 		{
-
 			DX12Image* image = new DX12Image();
 			image->CreateSwapChainImage(_device, cImage.Get(), desc);
 			std::string name = "Hounou RHI - Swap Chain Image " + std::to_string(i);

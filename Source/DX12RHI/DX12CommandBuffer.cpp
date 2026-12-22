@@ -34,52 +34,6 @@ D3D12_RESOURCE_STATES ToDX12Layout(ICommandBuffer::Layout _layout)
 	case ICommandBuffer::Layout::PRESENT:					return D3D12_RESOURCE_STATE_PRESENT;
 	}
 }
-//
-//VkPipelineStageFlags2 ToVkPipelineStage(uint64_t _stage)
-//{
-//	VkPipelineStageFlags2 flags = 0;
-//
-//	if ((_stage & (uint64_t)ICommandBuffer::PipelineStage::VERTEX_SHADER) != 0)
-//		flags |= VK_PIPELINE_STAGE_2_VERTEX_SHADER_BIT;
-//	if ((_stage & (uint64_t)ICommandBuffer::PipelineStage::FRAGMENT_SHADER) != 0)
-//		flags |= VK_PIPELINE_STAGE_2_FRAGMENT_SHADER_BIT;
-//	if ((_stage & (uint64_t)ICommandBuffer::PipelineStage::COMPUTE_SHADER) != 0)
-//		flags |= VK_PIPELINE_STAGE_2_COMPUTE_SHADER_BIT;
-//	if ((_stage & (uint64_t)ICommandBuffer::PipelineStage::EARLY_FRAGMENT_TEST) != 0)
-//		flags |= VK_PIPELINE_STAGE_2_EARLY_FRAGMENT_TESTS_BIT;
-//	if ((_stage & (uint64_t)ICommandBuffer::PipelineStage::LATE_FRAGMENT_TEST) != 0)
-//		flags |= VK_PIPELINE_STAGE_2_LATE_FRAGMENT_TESTS_BIT;
-//	if ((_stage & (uint64_t)ICommandBuffer::PipelineStage::COLOR_ATTACHMENT) != 0)
-//		flags |= VK_PIPELINE_STAGE_2_COLOR_ATTACHMENT_OUTPUT_BIT;
-//	if ((_stage & (uint64_t)ICommandBuffer::PipelineStage::TRANSFER) != 0)
-//		flags |= VK_PIPELINE_STAGE_2_TRANSFER_BIT;
-//
-//	return flags;
-//}
-//
-//VkAccessFlagBits2 ToVkAccess(uint64_t _layout)
-//{
-//	VkAccessFlagBits2 flags = 0;
-//
-//	if ((_layout & (uint64_t)ICommandBuffer::Access::SHADER_READ) != 0)
-//		flags |= VK_ACCESS_2_SHADER_READ_BIT;
-//	if ((_layout & (uint64_t)ICommandBuffer::Access::SHADER_WRITE) != 0)
-//		flags |= VK_ACCESS_2_SHADER_WRITE_BIT;
-//	if ((_layout & (uint64_t)ICommandBuffer::Access::COLOR_ATTACHMENT_READ) != 0)
-//		flags |= VK_ACCESS_2_COLOR_ATTACHMENT_READ_BIT;
-//	if ((_layout & (uint64_t)ICommandBuffer::Access::COLOR_ATTACHMENT_WRITE) != 0)
-//		flags |= VK_ACCESS_2_COLOR_ATTACHMENT_WRITE_BIT;
-//	if ((_layout & (uint64_t)ICommandBuffer::Access::DEPTH_STENCIL_ATTACHMENT_READ) != 0)
-//		flags |= VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_READ_BIT;
-//	if ((_layout & (uint64_t)ICommandBuffer::Access::DEPTH_STENCIL_ATTACHMENT_WRITE) != 0)
-//		flags |= VK_ACCESS_2_DEPTH_STENCIL_ATTACHMENT_WRITE_BIT;
-//	if ((_layout & (uint64_t)ICommandBuffer::Access::TRANSFER_READ) != 0)
-//		flags |= VK_ACCESS_2_TRANSFER_READ_BIT;
-//	if ((_layout & (uint64_t)ICommandBuffer::Access::TRANSFER_WRITE) != 0)
-//		flags |= VK_ACCESS_2_TRANSFER_WRITE_BIT;
-//
-//	return flags;
-//}
 
 void DX12CommandBuffer::Open() const
 {
@@ -96,12 +50,12 @@ void DX12CommandBuffer::Reset() const
 	m_CommandBuffer->Reset(m_Allocator->GetRaw(), nullptr);
 }
 
-void DX12CommandBuffer::BeginRendering(IImage* _image, IImage* _depth, uint32_t _width, uint32_t _height) const
+void DX12CommandBuffer::BeginRendering(void* _image, void* _depth, uint32_t _width, uint32_t _height) const
 {
-	//float clearColor[] = { 0.0f, 0.0f, 0.2f, 1.0f };
-	//m_CommandBuffer->OMSetRenderTargets(1, &scImageHandle, FALSE, &depthHandle);
-	//m_CommandBuffer->ClearRenderTargetView(scImageHandle, clearColor, 0, nullptr);
-	//m_CommandBuffer->ClearDepthStencilView(depthHandle, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
+	float clearColor[] = { 0.0f, 0.0f, 0.2f, 1.0f };
+	m_CommandBuffer->OMSetRenderTargets(1, reinterpret_cast<D3D12_CPU_DESCRIPTOR_HANDLE*>(_image), FALSE, reinterpret_cast<D3D12_CPU_DESCRIPTOR_HANDLE*>(_depth));
+	m_CommandBuffer->ClearRenderTargetView(*reinterpret_cast<D3D12_CPU_DESCRIPTOR_HANDLE*>(_image), clearColor, 0, nullptr);
+	m_CommandBuffer->ClearDepthStencilView(*reinterpret_cast<D3D12_CPU_DESCRIPTOR_HANDLE*>(_depth), D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 }
 
 void DX12CommandBuffer::EndRendering() const
@@ -193,7 +147,33 @@ void DX12CommandBuffer::Copy(IImage* _destination, IImage* _source) const
 
 void DX12CommandBuffer::Copy(IImage* _destination, IBuffer* _source) const
 {
+	const D3D12_RESOURCE_DESC textDesc = _destination->CastToDX12()->GetRaw()->GetDesc();
+	
+	const uint32_t width = _destination->GetWidth();
+	const uint32_t height = _destination->GetHeight();
 
+	const D3D12_TEXTURE_COPY_LOCATION src{
+		.pResource = _source->CastToDX12()->GetRaw(),
+		.Type = D3D12_TEXTURE_COPY_TYPE_PLACED_FOOTPRINT,
+		.PlacedFootprint{
+			.Offset = 0u,
+			.Footprint{
+				.Format = textDesc.Format,
+				.Width = static_cast<UINT>(width),
+				.Height = static_cast<UINT>(height),
+				.Depth = 1,
+				.RowPitch = static_cast<UINT>(width * 4),
+			}
+		}
+	};
+	
+	const D3D12_TEXTURE_COPY_LOCATION dst{
+		.pResource = _destination->CastToDX12()->GetRaw(),
+		.Type = D3D12_TEXTURE_COPY_TYPE_SUBRESOURCE_INDEX,
+		.SubresourceIndex = 0
+	};
+	
+	m_CommandBuffer->CopyTextureRegion(&dst, 0, 0, 0, &src, nullptr);
 }
 
 void DX12CommandBuffer::Copy(IBuffer* _destination, IImage* _source) const
@@ -239,7 +219,7 @@ void DX12CommandBuffer::BindIndexBuffer(IBuffer* const _indexBuffer) const
 
 void DX12CommandBuffer::BindConstants(IPipeline* _pipeline, uint32_t _offset, uint32_t _size, void* _data) const
 {
-	m_CommandBuffer->SetGraphicsRoot32BitConstants(0, _size, &_data, 0);
+	m_CommandBuffer->SetGraphicsRoot32BitConstants(0, _size / sizeof(uint32_t), _data, 0);
 }
 
 void DX12CommandBuffer::BindDescriptor(IPipeline* _pipeline, IDescriptor* _descriptor, uint32_t _set) const

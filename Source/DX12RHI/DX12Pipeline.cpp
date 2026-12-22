@@ -3,6 +3,8 @@
 #include <DX12RHI/DX12Device.h>
 #include <DX12RHI/DX12ShaderModule.h>
 
+#include <Helpers/Vertex.h>
+
 void DX12Pipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _pipelineDescription)
 {
 	ID3D12Device* const device = _device->CastToDX12()->GetRaw();
@@ -44,11 +46,11 @@ void DX12Pipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _
 
 	const D3D12_ROOT_PARAMETER1 rootParams[]{
 		{
-			.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV,
-			.Descriptor{
+			.ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,
+			.Constants{
 				.ShaderRegister = 0,
 				.RegisterSpace = 0,
-				.Flags = D3D12_ROOT_DESCRIPTOR_FLAG_DATA_STATIC_WHILE_SET_AT_EXECUTE
+				.Num32BitValues = 32
 			},
 			.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX
 		},
@@ -165,7 +167,7 @@ void DX12Pipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _
 			.SemanticIndex			=	0,
 			.Format					=	DXGI_FORMAT_R32G32B32_FLOAT,
 			.InputSlot				=	0,
-			.AlignedByteOffset		=	0,
+			.AlignedByteOffset		=	offsetof(Vertex, position),
 			.InputSlotClass			=	D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
 			.InstanceDataStepRate	=	0
 		},
@@ -173,8 +175,8 @@ void DX12Pipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _
 			.SemanticName			=	"NORMAL",
 			.SemanticIndex			=	0,
 			.Format					=	DXGI_FORMAT_R32G32B32_FLOAT,
-			.InputSlot				=	1,
-			.AlignedByteOffset		=	0,
+			.InputSlot				=	0,
+			.AlignedByteOffset		=	offsetof(Vertex, normal),
 			.InputSlotClass			=	D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
 			.InstanceDataStepRate	=	0
 		},
@@ -182,8 +184,8 @@ void DX12Pipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _
 			.SemanticName			=	"TEXCOORD",
 			.SemanticIndex			=	0,
 			.Format					=	DXGI_FORMAT_R32G32_FLOAT,
-			.InputSlot				=	3,
-			.AlignedByteOffset		=	0,
+			.InputSlot				=	0,
+			.AlignedByteOffset		=	offsetof(Vertex, textCoords),
 			.InputSlotClass			=	D3D12_INPUT_CLASSIFICATION_PER_VERTEX_DATA,
 			.InstanceDataStepRate	=	0
 		}
@@ -214,6 +216,7 @@ void DX12Pipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _
 		.SampleMask = UINT_MAX,
 
 		.RasterizerState = rasterizerDesc,
+		.DepthStencilState = depthStencDesc,
 		.InputLayout = inputDesc,
 
 		.PrimitiveTopologyType = D3D12_PRIMITIVE_TOPOLOGY_TYPE_TRIANGLE,
@@ -222,7 +225,7 @@ void DX12Pipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _
 		.RTVFormats{
 			DXGI_FORMAT_R8G8B8A8_UNORM
 		},
-		.DSVFormat = DXGI_FORMAT_D16_UNORM,
+		.DSVFormat = DXGI_FORMAT_D32_FLOAT_S8X24_UINT,
 
 		.SampleDesc{
 			.Count = 1,

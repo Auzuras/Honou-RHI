@@ -88,7 +88,7 @@ public:
 
 	virtual void Reset() const = 0;
 
-	virtual void BeginRendering(IImage* _image, IImage* _depth, uint32_t _width, uint32_t _height) const = 0;
+	virtual void BeginRendering(void* _image, void* _depth, uint32_t _width, uint32_t _height) const = 0;
 	virtual void EndRendering() const = 0;
 
 	virtual void BindPipeline(IPipeline* _pipeline) const = 0;
