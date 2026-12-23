@@ -1,7 +1,15 @@
-cbuffer ModelViewProjectionCB : register(b0)
+cbuffer ModelCB : register(b0, space0)
 {
-    matrix Model;
-    matrix ProjectionView;
+    float4x4 model;
+};
+
+cbuffer CameraUBO : register(b0, space1)
+{
+    float4x4 view;
+    float4x4 projection;
+    float4x4 viewProjection;
+
+    float4 cameraPosition;
 };
 
 struct VertexShaderInput
@@ -20,10 +28,11 @@ struct VertexShaderOutput
 VertexShaderOutput main(VertexShaderInput IN)
 {
     VertexShaderOutput OUT;
-    
-    OUT.TexCoords   =   IN.TexCoords;
-    float4 worldP   =   mul(Model, float4(IN.Position, 1.0f));
-    OUT.Position    =   mul(ProjectionView, worldP);
-    
+
+    OUT.TexCoords = IN.TexCoords;
+
+    float4 worldPos = mul(model, float4(IN.Position, 1.0f));
+    OUT.Position = mul(viewProjection, worldPos);
+
     return OUT;
 }

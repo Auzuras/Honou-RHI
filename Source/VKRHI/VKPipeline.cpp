@@ -20,11 +20,13 @@ void VKPipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _pi
     };
 
     std::vector<VkDescriptorSetLayoutBinding> bindings(2);
+
     bindings[0].binding = 0,
     bindings[0].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER;
     bindings[0].descriptorCount = 1;
     bindings[0].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
     bindings[0].pImmutableSamplers = nullptr;
+
     bindings[1].binding = 1,
     bindings[1].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
     bindings[1].descriptorCount = 1;
