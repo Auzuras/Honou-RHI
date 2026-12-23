@@ -476,12 +476,9 @@ TEST(VKRHITest, GraphicsRenderLoop)
 	VKDescriptorAllocator descriptorAllocator{};
 	descriptorAllocator.CreateDescriptorAllocator(&device);
 
-	std::vector<IDescriptor*> descriptors = descriptorAllocator.AllocateDescriptors(&device, &pipeline, ISwapChain::MAX_FRAMES_IN_FLIGHT);
-	for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
-	{
-		descriptors[i]->Update(&device, &sampler, 0);
-		descriptors[i]->Update(&device, &texture, 1);
-	}
+	IDescriptor* descriptor = descriptorAllocator.AllocateDescriptor(&device, &pipeline);
+	descriptor->Update(&device, &sampler, 0);
+	descriptor->Update(&device, &texture, 1);
 
 	uint32_t frameIndex = 0;
 
@@ -531,8 +528,8 @@ TEST(VKRHITest, GraphicsRenderLoop)
 			},
 
 			.syncDest{
-				.stages = ICommandBuffer::PipelineStage::LATE_FRAGMENT_TEST,
-				.access = ICommandBuffer::Access::DEPTH_STENCIL_ATTACHMENT_WRITE
+				.stages = (ICommandBuffer::PipelineStage)((uint64_t)ICommandBuffer::PipelineStage::EARLY_FRAGMENT_TEST | (uint64_t)ICommandBuffer::PipelineStage::LATE_FRAGMENT_TEST),
+				.access = (ICommandBuffer::Access)((uint64_t)ICommandBuffer::Access::DEPTH_STENCIL_ATTACHMENT_READ | (uint64_t)ICommandBuffer::Access::DEPTH_STENCIL_ATTACHMENT_WRITE)
 			}
 		};
 
@@ -568,10 +565,10 @@ TEST(VKRHITest, GraphicsRenderLoop)
 
 		cCmdBuffer->BindConstants(&pipeline, 0, sizeof(constants), &constants);
 
-		VkDescriptorSet set = descriptors[frameIndex]->CastToVK()->GetRaw();
+		VkDescriptorSet set = descriptor->CastToVK()->GetRaw();
 		vkCmdBindDescriptorSets(cCmdBuffer->CastToVK()->GetRaw(), VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.GetLayout(), 0, 1, &set, 0, nullptr);
 
-		cCmdBuffer->BindDescriptor(&pipeline, descriptors[frameIndex], 0);
+		cCmdBuffer->BindDescriptor(&pipeline, descriptor, 0);
 
 		cCmdBuffer->DrawIndexed(static_cast<uint32_t>(indices.size()));
 
@@ -585,12 +582,12 @@ TEST(VKRHITest, GraphicsRenderLoop)
 
 			.syncSource{
 				.stages = ICommandBuffer::PipelineStage::COLOR_ATTACHMENT,
-				.access = ICommandBuffer::Access::NONE
+				.access = ICommandBuffer::Access::COLOR_ATTACHMENT_WRITE
 			},
 
 			.syncDest{
-				.stages = ICommandBuffer::PipelineStage::COLOR_ATTACHMENT,
-				.access = ICommandBuffer::Access::COLOR_ATTACHMENT_WRITE
+				.stages = ICommandBuffer::PipelineStage::NONE,
+				.access = ICommandBuffer::Access::NONE
 			}
 		};
 
@@ -637,7 +634,7 @@ TEST(VKRHITest, GraphicsRenderLoop)
 
 	texture.DestroyImage(&device);
 
-	descriptorAllocator.FreeDescriptors(&device, descriptors);
+	descriptorAllocator.FreeDescriptor(&device, descriptor);
 	descriptorAllocator.DestroyDescriptorAllocator(&device);
 
 	vertexBuffer.DestroyBuffer(&device);
@@ -718,20 +715,14 @@ TEST(VKRHITest, ComputeRenderLoop)
 			(uint64_t)IImage::Usage::HOUNOU_USAGE_STORAGE)
 	};
 
-	std::vector<VKImage> computeImages(ISwapChain::MAX_FRAMES_IN_FLIGHT);
-	for (int i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
-	{
-		computeImages[i].CreateImage(&device, computeImageDesc);
-	}
+	VKImage computeImage;
+	computeImage.CreateImage(&device, computeImageDesc);
 
 	VKDescriptorAllocator descriptorAllocator{};
 	descriptorAllocator.CreateDescriptorAllocator(&device);
 
-	std::vector<IDescriptor*> descriptors = descriptorAllocator.AllocateDescriptors(&device, &pipeline, ISwapChain::MAX_FRAMES_IN_FLIGHT);
-	for (int i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
-	{
-		descriptors[i]->Update(&device, &computeImages[i], 0, true);
-	}
+	IDescriptor* descriptor = descriptorAllocator.AllocateDescriptor(&device, &pipeline);
+	descriptor->Update(&device, &computeImage, 0, true);
 
 	uint32_t frameIndex = 0;
 
@@ -750,7 +741,7 @@ TEST(VKRHITest, ComputeRenderLoop)
 			.newLayout = ICommandBuffer::Layout::UNORDERED_ACCESS,
 
 			.syncSource{
-				.stages = ICommandBuffer::PipelineStage::NONE,
+				.stages = ICommandBuffer::PipelineStage::TRANSFER,
 				.access = ICommandBuffer::Access::NONE
 			},
 
@@ -760,11 +751,11 @@ TEST(VKRHITest, ComputeRenderLoop)
 			}
 		};
 
-		cCmdBuffer->AddMemoryBarrier(&computeImages[frameIndex], barrierInfo);
+		cCmdBuffer->AddMemoryBarrier(&computeImage, barrierInfo);
 
 		cCmdBuffer->BindPipeline(&pipeline);
 
-		cCmdBuffer->BindDescriptor(&pipeline, descriptors[frameIndex], 0);
+		cCmdBuffer->BindDescriptor(&pipeline, descriptor, 0);
 
 		cCmdBuffer->Dispatch((window.GetWidth() + 15) / 16, (window.GetHeight() + 15) / 16, 1);
 
@@ -783,14 +774,14 @@ TEST(VKRHITest, ComputeRenderLoop)
 			}
 		};
 
-		cCmdBuffer->AddMemoryBarrier(&computeImages[frameIndex], barrierInfo);
+		cCmdBuffer->AddMemoryBarrier(&computeImage, barrierInfo);
 
 		barrierInfo = {
 			.oldLayout = ICommandBuffer::Layout::UNDEFINED,
 			.newLayout = ICommandBuffer::Layout::TRANSFER_DST,
 
 			.syncSource{
-				.stages = ICommandBuffer::PipelineStage::NONE,
+				.stages = ICommandBuffer::PipelineStage::TRANSFER,
 				.access = ICommandBuffer::Access::NONE
 			},
 
@@ -802,7 +793,7 @@ TEST(VKRHITest, ComputeRenderLoop)
 
 		cCmdBuffer->AddMemoryBarrier(swapChain.GetCurrentImage(), barrierInfo);
 
-		cCmdBuffer->Copy(swapChain.GetCurrentImage(), &computeImages[frameIndex]);
+		cCmdBuffer->Copy(swapChain.GetCurrentImage(), &computeImage);
 
 		barrierInfo = {
 			.oldLayout = ICommandBuffer::Layout::TRANSFER_DST,
@@ -826,9 +817,9 @@ TEST(VKRHITest, ComputeRenderLoop)
 		ICommandBuffer* submitCmdBuffers[] = { cmdBuffers[frameIndex] };
 		graphicsQueue.SubmitCommandBuffer(submitCmdBuffers, swapChain.GetWaitPoints(frameIndex), swapChain.GetSignalPoints(frameIndex));
 
-		frameIndex = (frameIndex + 1) % ISwapChain::MAX_FRAMES_IN_FLIGHT;
-
 		swapChain.Present(&device, &graphicsQueue, frameIndex);
+
+		frameIndex = (frameIndex + 1) % ISwapChain::MAX_FRAMES_IN_FLIGHT;
 
 		window.UpdateWindow();
 
@@ -840,10 +831,12 @@ TEST(VKRHITest, ComputeRenderLoop)
 
 			for (int i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
 			{
-				computeImages[i].DestroyImage(&device);
+				computeImage.DestroyImage(&device);
 				computeImageDesc.width = window.GetWidth();
 				computeImageDesc.height = window.GetHeight();
-				computeImages[i].CreateImage(&device, computeImageDesc);
+				computeImage.CreateImage(&device, computeImageDesc);
+
+				descriptor->Update(&device, &computeImage, 0, true);
 			}
 
 			scDesc = {
@@ -857,13 +850,10 @@ TEST(VKRHITest, ComputeRenderLoop)
 	graphicsQueue.WaitIdle();
 	// or device.WaitIdle();
 
-	descriptorAllocator.FreeDescriptors(&device, descriptors);
+	descriptorAllocator.FreeDescriptor(&device, descriptor);
 	descriptorAllocator.DestroyDescriptorAllocator(&device);
 
-	for (int i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
-	{
-		computeImages[i].DestroyImage(&device);
-	}
+	computeImage.DestroyImage(&device);
 
 	pipeline.DestroyPipeline(&device);
 

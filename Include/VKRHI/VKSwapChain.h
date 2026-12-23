@@ -8,8 +8,6 @@
 #include <vector>
 #include <array>
 
-class VKFence;
-
 class VKSwapChain : public ISwapChain
 {
 public:

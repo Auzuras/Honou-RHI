@@ -45,6 +45,8 @@ private:
     Microsoft::WRL::ComPtr<ID3D12Fence> m_SwapChainFence = nullptr;
     HANDLE m_SwapChainEvent = nullptr;
 
+    uint32_t m_NextFenceValue = 0;
+
     std::array<uint32_t, MAX_FRAMES_IN_FLIGHT> m_SwapChainFenceValues{};
 };
 

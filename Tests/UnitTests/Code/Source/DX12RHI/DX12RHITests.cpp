@@ -501,7 +501,7 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 	ICommandBuffer* submitCmdBuffers[] = { cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT] };
 	graphicsQueue.SubmitCommandBuffer(submitCmdBuffers, {}, {});
-
+	 
 	graphicsQueue.WaitIdle();
 
 	stagingBuffer.DestroyBuffer(&device);
