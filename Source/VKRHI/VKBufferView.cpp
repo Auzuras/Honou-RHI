@@ -9,6 +9,8 @@ void VKBufferView::CreateBufferView(IDevice* _device, IBuffer* _buffer)
 
 	VkBuffer buffer = _buffer->CastToVK()->GetRaw();
 
+	// Keep it with a buffer info
+	// VkBufferView is only used for texel buffers
 	m_BufferInfo = {
 		.buffer = buffer,
 		.offset = 0,
