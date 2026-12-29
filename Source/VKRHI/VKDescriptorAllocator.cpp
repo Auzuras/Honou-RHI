@@ -37,10 +37,10 @@ void VKDescriptorAllocator::DestroyDescriptorAllocator(IDevice* _device)
 	vkDestroyDescriptorPool(device, m_DescriptorAllocator, nullptr);
 }
 
-std::vector<IDescriptor*> VKDescriptorAllocator::AllocateDescriptors(IDevice* _device, IPipeline* _pipeline, uint32_t _count)
+std::vector<IDescriptor*> VKDescriptorAllocator::AllocateDescriptors(IDevice* _device, IPipeline* _pipeline, uint32_t _set, uint32_t _count)
 {
 	VkDevice const device = _device->CastToVK()->GetLogicalDevice();
-	VkDescriptorSetLayout const descriptorLayout = _pipeline->CastToVK()->GetDescriptorLayout();
+	VkDescriptorSetLayout const descriptorLayout = _pipeline->CastToVK()->GetDescriptorLayout(_set);
 
 	std::vector<VkDescriptorSetLayout> layouts(_count, descriptorLayout);
 
@@ -65,9 +65,9 @@ std::vector<IDescriptor*> VKDescriptorAllocator::AllocateDescriptors(IDevice* _d
 	return descriptors;
 }
 
-IDescriptor* VKDescriptorAllocator::AllocateDescriptor(IDevice* _device, IPipeline* _pipeline)
+IDescriptor* VKDescriptorAllocator::AllocateDescriptor(IDevice* _device, IPipeline* _pipeline, uint32_t _set)
 {
-	return AllocateDescriptors(_device, _pipeline, 1)[0];
+	return AllocateDescriptors(_device, _pipeline, _set, 1)[0];
 }
 
 void VKDescriptorAllocator::FreeDescriptors(IDevice* _device, const std::vector<IDescriptor*>& _descriptors)

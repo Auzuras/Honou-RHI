@@ -39,18 +39,7 @@ void DX12Buffer::CreateBuffer(IDevice* _device, const Description& _description)
 
 	}
 
-	const D3D12_RANGE readRange{ 0, 0 };
-	void* data{};
-	result = m_Buffer->Map(0, &readRange, &data);
-
-	if (FAILED(result))
-	{
-
-	}
-
-	memcpy(data, _description.data, _description.size);
-
-	m_Buffer->Unmap(0, nullptr);
+	UpdateBufferMemory(_device, _description.data, _description.size);
 }
 
 void DX12Buffer::DestroyBuffer(IDevice* _device)
@@ -60,4 +49,20 @@ void DX12Buffer::DestroyBuffer(IDevice* _device)
 
 void DX12Buffer::SetName(IDevice* _device, const char* _name)
 {
+}
+
+void DX12Buffer::UpdateBufferMemory(IDevice* _device, void* _data, size_t _size)
+{
+	const D3D12_RANGE readRange{ 0, 0 };
+	void* data{};
+	const HRESULT result = m_Buffer->Map(0, &readRange, &data);
+
+	if (FAILED(result))
+	{
+
+	}
+
+	memcpy(data, _data, _size);
+
+	m_Buffer->Unmap(0, nullptr);
 }

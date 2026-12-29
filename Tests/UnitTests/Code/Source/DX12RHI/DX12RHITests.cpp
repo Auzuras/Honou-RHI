@@ -674,18 +674,7 @@
 //
 //		rotation += 25.f * dt;
 //
-//		const D3D12_RANGE readRange{ 0, 0 };
-//		void* vdata{};
-//		HRESULT result = uniformBuffer.GetRaw()->Map(0, &readRange, &vdata);
-//
-//		if (FAILED(result))
-//		{
-//
-//		}
-//
-//		memcpy(vdata, &cameraUBO, sizeof(cameraUBO));
-//
-//		uniformBuffer.GetRaw()->Unmap(0, nullptr);
+//		uniformBuffer.UpdateBufferMemory(&device, &cameraUBO, sizeof(cameraUBO));
 //
 //		ID3D12DescriptorHeap* heaps[] =
 //		{

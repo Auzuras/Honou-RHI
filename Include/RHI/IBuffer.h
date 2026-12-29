@@ -38,6 +38,8 @@ public:
 
 	virtual void SetName(IDevice* _device, const char* _name) = 0;
 
+	virtual void UpdateBufferMemory(IDevice* _device, void* _data, size_t _size) = 0;
+
 	virtual VKBuffer* const CastToVK() { return nullptr; }
 	virtual DX12Buffer* CastToDX12() { return nullptr; }
 	virtual OGLBuffer* CastToOGL() { return nullptr; }

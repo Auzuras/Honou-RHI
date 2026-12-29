@@ -476,6 +476,28 @@ TEST(VKRHITest, GraphicsRenderLoop)
 
 	stbi_image_free(data);
 
+	struct
+	{
+		Matrix4f view;
+		Matrix4f projection;
+		Matrix4f viewProjection;
+		Vector4f cameraPosition;
+	} cameraUBO;
+
+	cameraUBO.view = cameraUBO.projection = cameraUBO.viewProjection = Matrix4f::Identity;
+	cameraUBO.cameraPosition = Vector4f::Zero;
+
+	const IBuffer::Description uniformDesc{
+		.usage = IBuffer::Usage::USAGE_UNIFORM_BUFFER,
+		.size = sizeof(cameraUBO),
+		.stride = 0u,
+		.data = &cameraUBO
+	};
+
+	VKBuffer uniformBuffer;
+	uniformBuffer.CreateBuffer(&device, uniformDesc);
+	uniformBuffer.SetName(&device, "Camera UBO");
+
 	VKSampler sampler;
 	const ISampler::Description sInfo{};
 	sampler.CreateSampler(&device, sInfo);
@@ -483,7 +505,10 @@ TEST(VKRHITest, GraphicsRenderLoop)
 	VKDescriptorAllocator descriptorAllocator{};
 	descriptorAllocator.CreateDescriptorAllocator(&device);
 
-	IDescriptor* descriptor = descriptorAllocator.AllocateDescriptor(&device, &pipeline);
+	IDescriptor* uniformDescriptor = descriptorAllocator.AllocateDescriptor(&device, &pipeline, 0);
+	uniformDescriptor->Update(&device, &uniformBuffer, 0);
+
+	IDescriptor* descriptor = descriptorAllocator.AllocateDescriptor(&device, &pipeline, 1);
 	descriptor->Update(&device, &sampler, 0);
 	descriptor->Update(&device, &textureView, 1);
 
@@ -562,20 +587,23 @@ TEST(VKRHITest, GraphicsRenderLoop)
 		struct
 		{
 			Matrix4f Model;
-			Matrix4f ProjectionView;
 		} constants;
-
-		constants.ProjectionView = VP.ViewMatrix(Vector3f(0.f, 0.f, 0.f), Vector3f(0.f, 0.f, 1.f), Vector3f(0.f, 1.f, 0.f));
-		constants.ProjectionView = constants.ProjectionView * VP.PerspectiveProjection(0.1f, 100.f, static_cast<float>(window.GetWidth()) / static_cast<float>(window.GetHeight()), 90.f * KM_DEG_2_RAD(float));
+		
+		cameraUBO.view = VP.ViewMatrix(Vector3f(0.f, 0.f, 0.f), Vector3f(0.f, 0.f, 1.f), Vector3f(0.f, 1.f, 0.f));
+		cameraUBO.projection = VP.PerspectiveProjection(0.1f, 100.f, static_cast<float>(window.GetWidth()) / static_cast<float>(window.GetHeight()), 90.f * KM_DEG_2_RAD(float));
+		cameraUBO.viewProjection = cameraUBO.view * cameraUBO.projection;
+		
 		constants.Model = M.TRS(M.Translation(0.f, -2.f, -5.f), M.YRotation(rotation * KM_DEG_2_RAD(float)), M.Scaling(1.f, 1.f, 1.f)).Transpose();
+
+		uniformBuffer.UpdateBufferMemory(&device, &cameraUBO, sizeof(cameraUBO));
+
 		rotation += 25.f * dt;
 
 		cCmdBuffer->BindConstants(&pipeline, 0, sizeof(constants), &constants);
 
-		VkDescriptorSet set = descriptor->CastToVK()->GetRaw();
-		vkCmdBindDescriptorSets(cCmdBuffer->CastToVK()->GetRaw(), VK_PIPELINE_BIND_POINT_GRAPHICS, pipeline.GetLayout(), 0, 1, &set, 0, nullptr);
+		cCmdBuffer->BindDescriptor(&pipeline, uniformDescriptor, 0);
 
-		cCmdBuffer->BindDescriptor(&pipeline, descriptor, 0);
+		cCmdBuffer->BindDescriptor(&pipeline, descriptor, 1);
 
 		cCmdBuffer->DrawIndexed(static_cast<uint32_t>(indices.size()));
 
@@ -731,7 +759,7 @@ TEST(VKRHITest, ComputeRenderLoop)
 	VKDescriptorAllocator descriptorAllocator{};
 	descriptorAllocator.CreateDescriptorAllocator(&device);
 
-	IDescriptor* descriptor = descriptorAllocator.AllocateDescriptor(&device, &pipeline);
+	IDescriptor* descriptor = descriptorAllocator.AllocateDescriptor(&device, &pipeline, 0);
 	descriptor->Update(&device, &computeView, 0, true);
 
 	uint32_t frameIndex = 0;

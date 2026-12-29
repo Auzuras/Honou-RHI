@@ -32,10 +32,7 @@ void VKBuffer::CreateBuffer(IDevice* _device, const Description& _description)
 	vkAllocateMemory(lDevice, &allocInfo, nullptr, &m_BufferMemory);
 	vkBindBufferMemory(lDevice, m_Buffer, m_BufferMemory, 0);
 
-	void* data{};
-	vkMapMemory(lDevice, m_BufferMemory, 0, bufferCI.size, 0, &data);
-	memcpy(data, _description.data, bufferCI.size);
-	vkUnmapMemory(lDevice, m_BufferMemory);
+	UpdateBufferMemory(_device, _description.data, _description.size);
 }
 
 void VKBuffer::DestroyBuffer(IDevice* _device)
@@ -59,12 +56,23 @@ void VKBuffer::SetName(IDevice* _device, const char* _name)
 	Hounou::Internal::vkSetDebugUtilsObjectNameEXT(lDevice, &objectNameInfo);
 }
 
+void VKBuffer::UpdateBufferMemory(IDevice* _device, void* _data, size_t _size)
+{
+	const VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
+
+	void* data{};
+	vkMapMemory(lDevice, m_BufferMemory, 0, _size, 0, &data);
+	memcpy(data, _data, _size);
+	vkUnmapMemory(lDevice, m_BufferMemory);
+}
+
 VkBufferUsageFlags VKBuffer::MapToVulkan(Usage _usage)
 {
 	switch (_usage)
 	{
 	case IBuffer::Usage::USAGE_VERTEX_BUFFER:		return VK_BUFFER_USAGE_VERTEX_BUFFER_BIT;
 	case IBuffer::Usage::USAGE_INDEX_BUFFER:		return VK_BUFFER_USAGE_INDEX_BUFFER_BIT;
+	case IBuffer::Usage::USAGE_UNIFORM_BUFFER:		return VK_BUFFER_USAGE_UNIFORM_BUFFER_BIT;
 	case IBuffer::Usage::USAGE_TRANSFER_SRC:		return VK_BUFFER_USAGE_TRANSFER_SRC_BIT;
 	case IBuffer::Usage::USAGE_TRANSFER_DST:		return VK_BUFFER_USAGE_TRANSFER_DST_BIT;
 	default:										return 0;

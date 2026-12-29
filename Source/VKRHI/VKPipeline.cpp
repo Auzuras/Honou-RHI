@@ -19,6 +19,24 @@ void VKPipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _pi
         .size = 128
     };
 
+    m_DescriptorSetLayouts.resize(2);
+
+    const VkDescriptorSetLayoutBinding binding{
+        .binding = 0,
+        .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
+        .descriptorCount = 1,
+        .stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
+        .pImmutableSamplers = nullptr
+    };
+
+    VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCI{
+        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+        .bindingCount = 1,
+        .pBindings = &binding,
+    };
+
+    vkCreateDescriptorSetLayout(ldevice, &descriptorSetLayoutCI, nullptr, &m_DescriptorSetLayouts[0]);
+
     std::vector<VkDescriptorSetLayoutBinding> bindings(2);
 
     bindings[0].binding = 0,
@@ -33,18 +51,18 @@ void VKPipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _pi
     bindings[1].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
     bindings[1].pImmutableSamplers = nullptr;
 
-    VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCI{
+   descriptorSetLayoutCI = {
         .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
         .bindingCount = static_cast<uint32_t>(bindings.size()),
         .pBindings = bindings.data(),
     };
 
-    vkCreateDescriptorSetLayout(ldevice, &descriptorSetLayoutCI, nullptr, &m_DescriptorSetLayout);
+    vkCreateDescriptorSetLayout(ldevice, &descriptorSetLayoutCI, nullptr, &m_DescriptorSetLayouts[1]);
 
     const VkPipelineLayoutCreateInfo pipelineLayoutCI{
         .sType                      =   VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-        .setLayoutCount             =   1,
-        .pSetLayouts                =   &m_DescriptorSetLayout,
+        .setLayoutCount             =   static_cast<uint32_t>(m_DescriptorSetLayouts.size()),
+        .pSetLayouts                =   m_DescriptorSetLayouts.data(),
         .pushConstantRangeCount     =   1,
         .pPushConstantRanges        =   &range
     };
@@ -188,12 +206,14 @@ void VKPipeline::CreatePipeline(IDevice* _device, const ComputeDescription& _pip
         .pBindings = bindings.data(),
     };
 
-    vkCreateDescriptorSetLayout(ldevice, &descriptorSetLayoutCI, nullptr, &m_DescriptorSetLayout);
+    m_DescriptorSetLayouts.resize(1);
+
+    vkCreateDescriptorSetLayout(ldevice, &descriptorSetLayoutCI, nullptr, &m_DescriptorSetLayouts[0]);
 
     const VkPipelineLayoutCreateInfo pipelineLayoutCI{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
         .setLayoutCount = 1,
-        .pSetLayouts = &m_DescriptorSetLayout,
+        .pSetLayouts = &m_DescriptorSetLayouts[0],
         .pushConstantRangeCount = 0,
         .pPushConstantRanges = VK_NULL_HANDLE
     };
@@ -212,7 +232,14 @@ void VKPipeline::CreatePipeline(IDevice* _device, const ComputeDescription& _pip
 void VKPipeline::DestroyPipeline(IDevice* _device)
 {
     const VkDevice ldevice = _device->CastToVK()->GetLogicalDevice();
-    vkDestroyDescriptorSetLayout(ldevice, m_DescriptorSetLayout, nullptr);
+
+    for (size_t i = 0; i < m_DescriptorSetLayouts.size(); ++i)
+    {
+        vkDestroyDescriptorSetLayout(ldevice, m_DescriptorSetLayouts[i], nullptr);
+    }
+
+    m_DescriptorSetLayouts.clear();
+
     vkDestroyPipelineLayout(ldevice, m_PipelineLayout, nullptr);
     vkDestroyPipeline(ldevice, m_Pipeline, nullptr);
 }

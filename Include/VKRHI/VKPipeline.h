@@ -5,6 +5,7 @@
 
 #include <vulkan/vulkan.h>
 #include <array>
+#include <vector>
 
 class VKPipeline : public IPipeline
 {
@@ -17,7 +18,7 @@ public:
 
 	VkPipeline GetRaw() const { return m_Pipeline; }
 	VkPipelineLayout GetLayout() const { return m_PipelineLayout; }
-	VkDescriptorSetLayout GetDescriptorLayout() const { return m_DescriptorSetLayout; }
+	VkDescriptorSetLayout GetDescriptorLayout(size_t _set) const { return m_DescriptorSetLayouts[_set]; }
 
 	VKPipeline* CastToVK() override final { return this; }
 	DX12Pipeline* CastToDX12() override final { return nullptr; }
@@ -25,7 +26,7 @@ public:
 
 private:
 
-	VkDescriptorSetLayout m_DescriptorSetLayout = VK_NULL_HANDLE;
+	std::vector<VkDescriptorSetLayout> m_DescriptorSetLayouts = {};
 	VkPipelineLayout m_PipelineLayout = VK_NULL_HANDLE;
 	VkPipeline m_Pipeline = VK_NULL_HANDLE;
 };

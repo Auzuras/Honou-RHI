@@ -20,6 +20,8 @@ public:
 
 	void SetName(IDevice* _device, const char* _name) override final;
 
+	void UpdateBufferMemory(IDevice* _device, void* _data, size_t _size) override final;
+
 	VKBuffer* const CastToVK() override final { return nullptr; }
 	DX12Buffer* CastToDX12() override final { return this; }
 	OGLBuffer* CastToOGL() override final { return nullptr; }
