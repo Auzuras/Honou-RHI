@@ -13,6 +13,8 @@ void DX12DescriptorAllocator::CreateDescriptorAllocator(IDevice* _device)
 		.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE
 	};
 
+	m_HandleIncrementSize = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+
 	device->CreateDescriptorHeap(&descriptorHeapDesc, IID_PPV_ARGS(&m_DescriptorHeap));
 }
 
@@ -39,4 +41,11 @@ void DX12DescriptorAllocator::FreeDescriptors(IDevice* _device, const std::vecto
 void DX12DescriptorAllocator::FreeDescriptor(IDevice* _device, IDescriptor* _descriptor)
 {
 
+}
+
+D3D12_CPU_DESCRIPTOR_HANDLE DX12DescriptorAllocator::GetLastPosition() const
+{
+	D3D12_CPU_DESCRIPTOR_HANDLE position = m_DescriptorHeap->GetCPUDescriptorHandleForHeapStart();
+	position.ptr += m_HandleIncrementSize * m_AllocatedViews;
+	return position;
 }

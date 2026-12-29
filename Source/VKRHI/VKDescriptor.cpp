@@ -1,10 +1,10 @@
 #include <VKRHI/VKDescriptor.h>
 
 #include <VKRHI/VKDevice.h>
-#include <VKRHI/VKImage.h>
+#include <VKRHI/VKImageView.h>
 #include <VKRHI/VKSampler.h>
 
-void VKDescriptor::Update(IDevice* _device, IBuffer* _buffer, uint32_t _binding) const
+void VKDescriptor::Update(IDevice* _device, IBuffer* _buffer, uint32_t _binding, bool _storage) const
 {
 	const VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
 
@@ -21,12 +21,12 @@ void VKDescriptor::Update(IDevice* _device, IBuffer* _buffer, uint32_t _binding)
 	vkUpdateDescriptorSets(lDevice, 1, &descriptorWrite, 0, nullptr);
 }
 
-void VKDescriptor::Update(IDevice* _device, IImage* _image, uint32_t _binding, bool _storage) const
+void VKDescriptor::Update(IDevice* _device, IImageView* _image, uint32_t _binding, bool _storage) const
 {
 	const VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
 
 	const VkDescriptorImageInfo imageInfo{
-		.imageView		=	_image->CastToVK()->GetRawImageView(),
+		.imageView		=	_image->CastToVK()->GetRaw(),
 		.imageLayout	=	_storage ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
 	};
 

@@ -4,6 +4,7 @@
 #include <VKRHI/VKDevice.h>
 #include <VKRHI/VKBuffer.h>
 #include <VKRHI/VKImage.h>
+#include <VKRHI/VKImageView.h>
 #include <VKRHI/VKPipeline.h>
 #include <VKRHI/VKDescriptor.h>
 
@@ -100,10 +101,10 @@ void VKCommandBuffer::Reset() const
 	vkResetCommandBuffer(m_CommandBuffer, 0);
 }
 
-void VKCommandBuffer::BeginRendering(void* _image, void* _depth, uint32_t _width, uint32_t _height) const
+void VKCommandBuffer::BeginRendering(IImageView* _renderTarget, IImageView* _depthTarget, uint32_t _width, uint32_t _height) const
 {
-	const VkImageView imageview = reinterpret_cast<IImage*>(_image)->CastToVK()->GetRawImageView();
-	const VkImageView depthview = _depth ? reinterpret_cast<IImage*>(_depth)->CastToVK()->GetRawImageView() : VK_NULL_HANDLE;
+	const VkImageView imageview = _renderTarget->CastToVK()->GetRaw();
+	const VkImageView depthview = _depthTarget ? _depthTarget->CastToVK()->GetRaw() : VK_NULL_HANDLE;
 
 	const VkRenderingAttachmentInfo colorAttachmentInfo{
 		.sType			=	VK_STRUCTURE_TYPE_RENDERING_ATTACHMENT_INFO,
@@ -142,7 +143,7 @@ void VKCommandBuffer::BeginRendering(void* _image, void* _depth, uint32_t _width
 		.layerCount = 1,
 		.colorAttachmentCount = 1,
 		.pColorAttachments = &colorAttachmentInfo,
-		.pDepthAttachment = _depth ? &depthAttachmentInfo : VK_NULL_HANDLE,
+		.pDepthAttachment = _depthTarget ? &depthAttachmentInfo : VK_NULL_HANDLE,
 	};
 
 	vkCmdBeginRendering(m_CommandBuffer, &renderingInfo);

@@ -5,6 +5,7 @@
 #include <DX12RHI/DX12CommandAllocator.h>
 #include <DX12RHI/DX12Buffer.h>
 #include <DX12RHI/DX12Image.h>
+#include <DX12RHI/DX12ImageView.h>
 #include <DX12RHI/DX12Pipeline.h>
 //#include <DX12RHI/DX12Descriptor.h>
 
@@ -50,12 +51,16 @@ void DX12CommandBuffer::Reset() const
 	m_CommandBuffer->Reset(m_Allocator->GetRaw(), nullptr);
 }
 
-void DX12CommandBuffer::BeginRendering(void* _image, void* _depth, uint32_t _width, uint32_t _height) const
+void DX12CommandBuffer::BeginRendering(IImageView* _renderTarget, IImageView* _depthTarget, uint32_t _width, uint32_t _height) const
 {
 	float clearColor[] = { 0.0f, 0.0f, 0.2f, 1.0f };
-	m_CommandBuffer->OMSetRenderTargets(1, reinterpret_cast<D3D12_CPU_DESCRIPTOR_HANDLE*>(_image), FALSE, reinterpret_cast<D3D12_CPU_DESCRIPTOR_HANDLE*>(_depth));
-	m_CommandBuffer->ClearRenderTargetView(*reinterpret_cast<D3D12_CPU_DESCRIPTOR_HANDLE*>(_image), clearColor, 0, nullptr);
-	m_CommandBuffer->ClearDepthStencilView(*reinterpret_cast<D3D12_CPU_DESCRIPTOR_HANDLE*>(_depth), D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
+
+	D3D12_CPU_DESCRIPTOR_HANDLE rtv = _renderTarget->CastToDX12()->GetRaw();
+	D3D12_CPU_DESCRIPTOR_HANDLE dsv = _depthTarget->CastToDX12()->GetRaw();
+
+	m_CommandBuffer->OMSetRenderTargets(1, &rtv, FALSE, &dsv);
+	m_CommandBuffer->ClearRenderTargetView(rtv, clearColor, 0, nullptr);
+	m_CommandBuffer->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
 }
 
 void DX12CommandBuffer::EndRendering() const

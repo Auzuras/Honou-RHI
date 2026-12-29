@@ -9,6 +9,7 @@ class IInstance;
 class IDevice;
 class ISurface;
 class IImage;
+class IImageView;
 class IQueue;
 
 #include <vector>
@@ -46,7 +47,7 @@ public:
     virtual void Present(IDevice* _device, IQueue* _presentQueue, uint32_t _frameIndex) = 0;
 
     IImage* GetCurrentImage() const { return p_SwapChainImages[p_CurrentImageIndex]; }
-    IImage* GetImage(size_t _index) const { return p_SwapChainImages[_index]; }
+    IImageView* GetCurrentImageView() const { return p_SwapChainImageViews[p_CurrentImageIndex]; }
 
     virtual VKSwapChain* CastToVK() { return nullptr; }
     virtual DX12SwapChain* CastToDX12() { return nullptr; }
@@ -64,6 +65,7 @@ protected:
     uint32_t p_CurrentImageIndex = 0;
     uint32_t p_SwapChainImagesCount = 0;
 
+    std::vector<IImageView*> p_SwapChainImageViews = {};
     std::vector<IImage*> p_SwapChainImages = {};
     
     IFence* p_SwapChainFence = nullptr;

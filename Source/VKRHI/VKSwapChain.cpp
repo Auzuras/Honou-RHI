@@ -3,6 +3,7 @@
 #include <VKRHI/VKInstance.h>
 #include <VKRHI/VKDevice.h>
 #include <VKRHI/VKImage.h>
+#include <VKRHI/VKImageView.h>
 #include <VKRHI/VKQueue.h>
 #include <VKRHI/VKFence.h>
 
@@ -163,7 +164,11 @@ void VKSwapChain::CreateSwapChainImages(IDevice* _device, uint32_t _width, uint3
         image->CreateSwapChainImage(_device, scImages[i], desc);
         std::string name = "Hounou RHI - Swap Chain Image " + std::to_string(i);
         image->SetName(_device, name.c_str());
-        p_SwapChainImages.push_back(image);
+        p_SwapChainImages.emplace_back(image);
+
+        VKImageView* scRTV = new VKImageView();
+        scRTV->CreateImageView(_device, image);
+        p_SwapChainImageViews.emplace_back(scRTV);
     }
 }
 
@@ -173,9 +178,13 @@ void VKSwapChain::DestroySwapChainImages(IDevice* _device)
     {
         p_SwapChainImages[i]->CastToVK()->DestroySwapChainImage(_device);
         delete p_SwapChainImages[i];
+
+        p_SwapChainImageViews[i]->DestroyImageView(_device);
+        delete p_SwapChainImageViews[i];
     }
 
     p_SwapChainImages.clear();
+    p_SwapChainImageViews.clear();
 }
 
 void VKSwapChain::CreateSwapChainSyncObjects(IDevice* _device)

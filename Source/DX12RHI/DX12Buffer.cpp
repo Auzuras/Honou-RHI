@@ -60,5 +60,4 @@ void DX12Buffer::DestroyBuffer(IDevice* _device)
 
 void DX12Buffer::SetName(IDevice* _device, const char* _name)
 {
-
 }

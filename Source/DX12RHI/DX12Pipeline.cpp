@@ -26,9 +26,19 @@ void DX12Pipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _
 	};
 
 	// HARDCODED
+	const D3D12_DESCRIPTOR_RANGE1 cbvRange{
+		.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_CBV,
+		.NumDescriptors = 1,
+		.BaseShaderRegister = 0,
+		.RegisterSpace = 1,
+		.Flags = D3D12_DESCRIPTOR_RANGE_FLAG_NONE,
+		.OffsetInDescriptorsFromTableStart =
+			D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND
+	};
+
 	const D3D12_DESCRIPTOR_RANGE1 textureRange{
 		.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV,
-		.NumDescriptors = 3,
+		.NumDescriptors = 1,
 		.BaseShaderRegister = 0,
 		.RegisterSpace = 2,
 		.Flags = D3D12_DESCRIPTOR_RANGE_FLAG_NONE,
@@ -57,11 +67,10 @@ void DX12Pipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _
 		},
 		// CameraUBO : register(b0, space1)
 		{
-			.ParameterType = D3D12_ROOT_PARAMETER_TYPE_CBV,
-			.Descriptor{
-				.ShaderRegister = 0,
-				.RegisterSpace = 1,
-				.Flags = D3D12_ROOT_DESCRIPTOR_FLAG_NONE
+			.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,
+			.DescriptorTable{
+				.NumDescriptorRanges = 1,
+				.pDescriptorRanges = &cbvRange
 			},
 			.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX
 		},

@@ -23,19 +23,16 @@ public:
 	virtual OGLImage* CastToOGL() override final { return nullptr; }
 
 	VkImage GetRaw() const { return m_Image; }
-	VkImageView GetRawImageView() const { return m_ImageView; }
 
 protected:
 
 	static VkImage CreateImage(VkDevice _device, const Description& _description);
 	static VkDeviceMemory AllocateImage(VkDevice _device, VkPhysicalDevice _physicalDevice, VkImage _image);
-	static VkImageView CreateImageView(VkDevice _device, VkImage _image, const Description& _description);
 
 private:
 
 	VkImage m_Image = VK_NULL_HANDLE;
 	VkDeviceMemory m_ImageMemory = VK_NULL_HANDLE;
-	VkImageView m_ImageView = VK_NULL_HANDLE;
 };
 
 static inline VkFormat MapToVkFormat(const IImage::Format _format)

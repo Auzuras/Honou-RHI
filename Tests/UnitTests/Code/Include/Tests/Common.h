@@ -13,7 +13,7 @@
 #include <Window/Window.h>
 
 #include <Matrix/Matrix4.h>
-#include <Vector/Vector3.h>
+#include <Vector/Vector4.h>
 #include <chrono>
 
 #endif // HONOU_RHI_TESTS_COMMON_H

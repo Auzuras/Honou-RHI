@@ -44,19 +44,11 @@ void VKImage::CreateImage(IDevice* _device, const Description& _description)
 	{
 		m_ImageMemory = VKImage::AllocateImage(lDevice, pDevice, m_Image);
 	}
-
-	// Image View creation
-	{
-		m_ImageView = VKImage::CreateImageView(lDevice, m_Image, _description);
-	}
 }
 
 void VKImage::DestroyImage(IDevice* _device)
 {
 	VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
-
-	if (m_ImageView)
-		vkDestroyImageView(lDevice, m_ImageView, nullptr);
 
 	if (m_Image)
 		vkDestroyImage(lDevice, m_Image, nullptr);
@@ -88,19 +80,11 @@ void VKImage::CreateSwapChainImage(IDevice* _device, VkImage _image, const Descr
 	VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
 
 	m_Image = _image;
-
-	// Image View creation
-	{
-		m_ImageView = VKImage::CreateImageView(lDevice, m_Image, _description);
-	}
 }
 
 void VKImage::DestroySwapChainImage(IDevice* _device)
 {
 	VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
-
-	if (m_ImageView)
-		vkDestroyImageView(lDevice, m_ImageView, nullptr);
 
 	if (m_ImageMemory)
 		vkFreeMemory(lDevice, m_ImageMemory, nullptr);
@@ -164,27 +148,4 @@ VkDeviceMemory VKImage::AllocateImage(VkDevice _device, VkPhysicalDevice _physic
 	vkBindImageMemory(_device, _image, memory, 0);
 
 	return memory;
-}
-
-VkImageView VKImage::CreateImageView(VkDevice _device, VkImage _image, const Description& _description)
-{
-	const VkImageViewCreateInfo imageViewCI{
-		.sType				= VK_STRUCTURE_TYPE_IMAGE_VIEW_CREATE_INFO,
-		.image				= _image,
-		.viewType			= VK_IMAGE_VIEW_TYPE_2D,
-		.format				= MapToVkFormat(_description.format),
-		.subresourceRange = {
-			.aspectMask		= _description.format == Format::HOUNOU_FORMAT_D32_FLOAT_S8_UINT
-		? static_cast<VkImageAspectFlags>(VK_IMAGE_ASPECT_DEPTH_BIT)
-		: static_cast<VkImageAspectFlags>(VK_IMAGE_ASPECT_COLOR_BIT),
-			.levelCount		= 1,
-			.layerCount		= 1
-		}
-	};
-
-	VkImageView imageView = VK_NULL_HANDLE;
-
-	vkCreateImageView(_device, &imageViewCI, nullptr, &imageView);
-
-	return imageView;
 }
