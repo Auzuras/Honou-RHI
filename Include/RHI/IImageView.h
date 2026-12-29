@@ -14,12 +14,27 @@ public:
 
 	virtual ~IImageView() = default;
 
-	virtual void CreateImageView(IDevice* _device, IImage* _image) = 0;
-	virtual void DestroyImageView(IDevice* _device) = 0;
+	virtual void CreateImageView(IDevice* _device, IImage* _image)
+	{
+		_device;
+		p_ImageReference = _image;
+	}
 
-	virtual VKImageView* CastToVK() { return nullptr; }
-	virtual DX12ImageView* CastToDX12() { return nullptr; }
-	virtual OGLImageView* CastToOGL() { return nullptr; }
+	virtual void DestroyImageView(IDevice* _device)
+	{
+		_device;
+		p_ImageReference = nullptr;
+	}
+
+	virtual VKImageView* CastToVK() = 0;
+	virtual DX12ImageView* CastToDX12() = 0;
+	virtual OGLImageView* CastToOGL() = 0;
+
+	IImage* GetImage() const { return p_ImageReference; }
+
+protected:
+
+	IImage* p_ImageReference = nullptr;
 };
 
 #endif //HONOU_RHI_IIMAGEVIEW_H

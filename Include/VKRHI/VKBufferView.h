@@ -18,11 +18,11 @@ public:
 	DX12BufferView* CastToDX12() override final { return nullptr; }
 	OGLBufferView* CastToOGL() override final { return nullptr; }
 
-	VkBufferView GetRaw() const { return m_BufferView; }
+	VkDescriptorBufferInfo GetRaw() const { return m_BufferInfo; }
 
 private:
 
-	VkBufferView m_BufferView = VK_NULL_HANDLE;
+	VkDescriptorBufferInfo m_BufferInfo = {};
 };
 
 #endif //HONOU_RHI_VKBUFFERVIEW_H

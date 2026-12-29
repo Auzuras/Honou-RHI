@@ -2,41 +2,35 @@
 
 #include <VKRHI/VKDevice.h>
 #include <VKRHI/VKBuffer.h>
+#include <VKRHI/VKBufferView.h>
+#include <VKRHI/VKImage.h>
 #include <VKRHI/VKImageView.h>
 #include <VKRHI/VKSampler.h>
 
-void VKDescriptor::Update(IDevice* _device, IBuffer* _buffer, uint32_t _binding, bool _storage) const
+void VKDescriptor::Update(IDevice* _device, IBufferView* _bufferView, uint32_t _binding, bool _storage) const
 {
 	const VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
-
-	VkDescriptorBufferInfo bufferInfo{
-		.buffer = _buffer->CastToVK()->GetRaw(),
-		.offset = 0,
-		.range = VK_WHOLE_SIZE
-	};
+	const VkDescriptorBufferInfo bufferInfo = _bufferView->CastToVK()->GetRaw();
 
 	VkWriteDescriptorSet descriptorWrite{
 		.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-		.pNext = nullptr,
 		.dstSet = m_Descriptor,
 		.dstBinding = _binding,
 		.dstArrayElement = 0,
 		.descriptorCount = 1,
 		.descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-		.pBufferInfo = &bufferInfo,
+		.pBufferInfo = &bufferInfo
 	};
-
-	vkUpdateDescriptorSets(lDevice, 1, &descriptorWrite, 0, nullptr);
 
 	vkUpdateDescriptorSets(lDevice, 1, &descriptorWrite, 0, nullptr);
 }
 
-void VKDescriptor::Update(IDevice* _device, IImageView* _image, uint32_t _binding, bool _storage) const
+void VKDescriptor::Update(IDevice* _device, IImageView* _imageView, uint32_t _binding, bool _storage) const
 {
 	const VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
 
 	const VkDescriptorImageInfo imageInfo{
-		.imageView		=	_image->CastToVK()->GetRaw(),
+		.imageView		=	_imageView->CastToVK()->GetRaw(),
 		.imageLayout	=	_storage ? VK_IMAGE_LAYOUT_GENERAL : VK_IMAGE_LAYOUT_READ_ONLY_OPTIMAL
 	};
 

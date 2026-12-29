@@ -5,6 +5,8 @@
 
 void VKImageView::CreateImageView(IDevice* _device, IImage* _image)
 {
+	IImageView::CreateImageView(_device, _image);
+
 	VkDevice device = _device->CastToVK()->GetLogicalDevice();
 	VkImage image = _image->CastToVK()->GetRaw();
 
@@ -27,6 +29,8 @@ void VKImageView::CreateImageView(IDevice* _device, IImage* _image)
 
 void VKImageView::DestroyImageView(IDevice* _device)
 {
+	IImageView::DestroyImageView(_device);
+
 	VkDevice device = _device->CastToVK()->GetLogicalDevice();
 	vkDestroyImageView(device, m_ImageView, nullptr);
 	m_ImageView = VK_NULL_HANDLE;

@@ -14,6 +14,7 @@
 #include <VKRHI/VKImage.h>
 #include <VKRHI/VKImageView.h>
 #include <VKRHI/VKBuffer.h>
+#include <VKRHI/VKBufferView.h>
 #include <VKRHI/VKShaderModule.h>
 #include <VKRHI/VKQueue.h>
 #include <VKRHI/VKSampler.h>
@@ -498,6 +499,9 @@ TEST(VKRHITest, GraphicsRenderLoop)
 	uniformBuffer.CreateBuffer(&device, uniformDesc);
 	uniformBuffer.SetName(&device, "Camera UBO");
 
+	VKBufferView UBOView;
+	UBOView.CreateBufferView(&device, &uniformBuffer);
+
 	VKSampler sampler;
 	const ISampler::Description sInfo{};
 	sampler.CreateSampler(&device, sInfo);
@@ -506,7 +510,7 @@ TEST(VKRHITest, GraphicsRenderLoop)
 	descriptorAllocator.CreateDescriptorAllocator(&device);
 
 	IDescriptor* uniformDescriptor = descriptorAllocator.AllocateDescriptor(&device, &pipeline, 0);
-	uniformDescriptor->Update(&device, &uniformBuffer, 0);
+	uniformDescriptor->Update(&device, &UBOView, 0);
 
 	IDescriptor* descriptor = descriptorAllocator.AllocateDescriptor(&device, &pipeline, 1);
 	descriptor->Update(&device, &sampler, 0);
@@ -671,6 +675,12 @@ TEST(VKRHITest, GraphicsRenderLoop)
 
 	descriptorAllocator.FreeDescriptor(&device, descriptor);
 	descriptorAllocator.DestroyDescriptorAllocator(&device);
+
+	textureView.DestroyImageView(&device);
+
+	dsv.DestroyImageView(&device);
+
+	uniformBuffer.DestroyBuffer(&device);
 
 	vertexBuffer.DestroyBuffer(&device);
 	indexBuffer.DestroyBuffer(&device);
@@ -892,6 +902,8 @@ TEST(VKRHITest, ComputeRenderLoop)
 	descriptorAllocator.DestroyDescriptorAllocator(&device);
 
 	computeImage.DestroyImage(&device);
+
+	computeView.DestroyImageView(&device);
 
 	pipeline.DestroyPipeline(&device);
 
