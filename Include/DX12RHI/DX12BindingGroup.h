@@ -27,7 +27,7 @@ public:
 
 private:
 
-	friend class DX12DescriptorAllocator;
+	friend class DX12BindingGroupAllocator;
 
 	D3D12_CPU_DESCRIPTOR_HANDLE m_ResourcesCPUHandleStart = {};
 	D3D12_GPU_DESCRIPTOR_HANDLE m_ResourcesGPUHandleStart = {};

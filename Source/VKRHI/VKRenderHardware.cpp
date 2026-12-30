@@ -8,7 +8,7 @@
 #include <VKRHI/VKShaderModule.h>
 
 #include <VKRHI/Allocators/VKCommandAllocator.h>
-#include <VKRHI/Allocators/VKDescriptorAllocator.h>
+#include <VKRHI/Allocators/VKBindingGroupAllocator.h>
 
 #include <VKRHI/Resources/VKImage.h>
 #include <VKRHI/Resources/VKBuffer.h>
@@ -109,16 +109,16 @@ void VKRenderHardware::DestroyCommandAllocator(IDevice* const _device, ICommandA
 	delete _commandAllocator;
 }
 
-IDescriptorAllocator* VKRenderHardware::CreateDescriptorAllocator(IDevice* const _device)
+IBindingGroupAllocator* VKRenderHardware::CreateDescriptorAllocator(IDevice* const _device)
 {
-	IDescriptorAllocator* descriptorAllocator = new VKDescriptorAllocator();
-	descriptorAllocator->CreateDescriptorAllocator(_device);
+	IBindingGroupAllocator* descriptorAllocator = new VKBindingGroupAllocator();
+	descriptorAllocator->CreateBindingGroupAllocator(_device);
 	return descriptorAllocator;
 }
 
-void VKRenderHardware::DestroyDescriptorAllocator(IDevice* const _device, IDescriptorAllocator* _descriptorAllocator)
+void VKRenderHardware::DestroyDescriptorAllocator(IDevice* const _device, IBindingGroupAllocator* _descriptorAllocator)
 {
-	_descriptorAllocator->DestroyDescriptorAllocator(_device);
+	_descriptorAllocator->DestroyBindingGroupAllocator(_device);
 	delete _descriptorAllocator;
 }
 

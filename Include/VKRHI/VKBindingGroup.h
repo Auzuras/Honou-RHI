@@ -21,7 +21,7 @@ public:
 	VkDescriptorSet GetRaw() const { return m_BindingGroupHandle; }
 
 private:
-	friend class VKDescriptorAllocator;
+	friend class VKBindingGroupAllocator;
 
 	VkDescriptorSet m_BindingGroupHandle = VK_NULL_HANDLE;
 };

@@ -15,7 +15,7 @@
 #include <DX12RHI/Resources/Dx12Sampler.h>
 #include <DX12RHI/DX12ShaderModule.h>
 #include <DX12RHI/DX12Queue.h>
-#include <DX12RHI/Allocators/DX12DescriptorAllocator.h>
+#include <DX12RHI/Allocators/DX12BindingGroupAllocator.h>
 #include <DX12RHI/DX12BindingGroup.h>
 #include <DX12RHI/Allocators/DX12ResourceAllocator.h>
 
@@ -616,13 +616,13 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 	DX12BufferView UBOView;
 	UBOView.CreateBufferView(&device, &uniformBuffer);
 
-	DX12DescriptorAllocator descriptorAllocator{};
-	descriptorAllocator.CreateDescriptorAllocator(&device);
+	DX12BindingGroupAllocator descriptorAllocator{};
+	descriptorAllocator.CreateBindingGroupAllocator(&device);
 
-	IBindingGroup* uniformDescriptor = descriptorAllocator.AllocateDescriptor(&device, &pipeline, 1);
+	IBindingGroup* uniformDescriptor = descriptorAllocator.AllocateBindingGroup(&device, &pipeline, 1);
 	uniformDescriptor->Update(&device, &UBOView, 0);
 
-	IBindingGroup* descriptor = descriptorAllocator.AllocateDescriptor(&device, &pipeline, 2);
+	IBindingGroup* descriptor = descriptorAllocator.AllocateBindingGroup(&device, &pipeline, 2);
 	descriptor->Update(&device, &albedoView, 0);
 	descriptor->Update(&device, &emissiveView, 1);
 	descriptor->Update(&device, &sampler, 2);
@@ -711,14 +711,6 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 		rotation += 25.f * dt;
 
 		uniformBuffer.UpdateBufferMemory(&device, &cameraUBO, sizeof(cameraUBO));
-
-		ID3D12DescriptorHeap* heaps[] =
-		{
-			device.m_GPUResourcesHeap.Get(),
-			device.m_GPUSamplersHeap.Get()
-		};
-			
-		cCmdBuffer->CastToDX12()->GetRaw()->SetDescriptorHeaps(_countof(heaps), heaps);
 
 		cCmdBuffer->BindConstants(&pipeline, 0, sizeof(constants), &constants);
 
@@ -817,8 +809,8 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 	graphicsQueue.WaitIdle();
 
-	descriptorAllocator.FreeDescriptor(&device, descriptor);
-	descriptorAllocator.FreeDescriptor(&device, uniformDescriptor);
+	descriptorAllocator.FreeBindingGroup(&device, descriptor);
+	descriptorAllocator.FreeBindingGroup(&device, uniformDescriptor);
 
 	for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
 	{

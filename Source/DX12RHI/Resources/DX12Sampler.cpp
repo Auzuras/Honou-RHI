@@ -6,7 +6,7 @@ void DX12Sampler::CreateSampler(IDevice* _device, const Description& _samplerInf
 {
 	ID3D12Device* const device = _device->CastToDX12()->GetRaw();
 
-	m_SamplerHandle = _device->CastToDX12()->AllocateSampler(nullptr).cpuHandle;
+	//m_SamplerHandle = _device->CastToDX12()->AllocateSampler(nullptr).cpuHandle;
 }
 
 void DX12Sampler::DestroySampler(IDevice* _device)

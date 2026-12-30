@@ -30,8 +30,8 @@ public:
 
 protected:
 
-	D3D12_CPU_DESCRIPTOR_HANDLE AllocateView();
-	void FreeView(D3D12_CPU_DESCRIPTOR_HANDLE _handle);
+	virtual D3D12_CPU_DESCRIPTOR_HANDLE AllocateView();
+	virtual void FreeView(D3D12_CPU_DESCRIPTOR_HANDLE _handle);
 
 protected:
 	uint32_t p_MaxAllocations = 0ul;

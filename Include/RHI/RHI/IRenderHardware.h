@@ -9,7 +9,7 @@
 #include <RHI/IShaderModule.h>
 
 #include <RHI/Allocators/ICommandAllocator.h>
-#include <RHI/Allocators/IDescriptorAllocator.h>
+#include <RHI/Allocators/IBindingGroupAllocator.h>
 
 #include <RHI/Resources/IImage.h>
 #include <RHI/Resources/IBuffer.h>
@@ -166,14 +166,14 @@ public:
 	 * @param _device Device of the application
 	 * @return A pointer to the created Descriptor Allocator
 	 */
-	virtual IDescriptorAllocator* CreateDescriptorAllocator(IDevice* const _device) = 0;
+	virtual IBindingGroupAllocator* CreateDescriptorAllocator(IDevice* const _device) = 0;
 
 	/**
 	 * @brief Destroy a specified Descriptor Allocator
 	 * @param _device Device of the application
 	 * @param _descriptorAllocator Descriptor Allocator to destroy
 	 */
-	virtual void DestroyDescriptorAllocator(IDevice* const _device, IDescriptorAllocator* _descriptorAllocator) = 0;
+	virtual void DestroyDescriptorAllocator(IDevice* const _device, IBindingGroupAllocator* _descriptorAllocator) = 0;
 
 	/*
 		Resources

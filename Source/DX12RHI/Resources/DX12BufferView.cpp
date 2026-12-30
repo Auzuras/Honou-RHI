@@ -6,7 +6,7 @@ void DX12BufferView::CreateBufferView(IDevice* _device, IBuffer* _buffer)
 {
 	IBufferView::CreateBufferView(_device, _buffer);
 
-	m_BufferViewHandle = _device->CastToDX12()->AllocateCBV(_buffer).cpuHandle;
+	//m_BufferViewHandle = _device->CastToDX12()->AllocateCBV(_buffer).cpuHandle;
 }
 
 void DX12BufferView::DestroyBufferView(IDevice* _device)

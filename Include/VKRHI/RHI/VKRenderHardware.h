@@ -30,8 +30,8 @@ public:
 	ICommandAllocator* CreateCommandAllocator(IDevice* const _device) override final;
 	void DestroyCommandAllocator(IDevice* const _device, ICommandAllocator* _commandAllocator) override final;
 
-	IDescriptorAllocator* CreateDescriptorAllocator(IDevice* const _device) override final;
-	void DestroyDescriptorAllocator(IDevice* const _device, IDescriptorAllocator* _descriptorAllocator) override final;
+	IBindingGroupAllocator* CreateDescriptorAllocator(IDevice* const _device) override final;
+	void DestroyDescriptorAllocator(IDevice* const _device, IBindingGroupAllocator* _descriptorAllocator) override final;
 
 	IImage* CreateImage(IDevice* const _device, const IImage::Description& _description) override final;
 	void DestroyImage(IDevice* const _device, IImage* _image) override final;

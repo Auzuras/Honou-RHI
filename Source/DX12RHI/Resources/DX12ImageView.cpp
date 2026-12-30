@@ -7,7 +7,7 @@ void DX12ImageView::CreateImageView(IDevice* _device, IImage* _image)
 {
 	IImageView::CreateImageView(_device, _image);
 
-	m_ImageViewHandle = _device->CastToDX12()->AllocateSRV(_image).cpuHandle;
+	//m_ImageViewHandle = _device->CastToDX12()->AllocateSRV(_image).cpuHandle;
 }
 
 void DX12ImageView::DestroyImageView(IDevice* _device)

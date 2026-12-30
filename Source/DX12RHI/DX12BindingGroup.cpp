@@ -1,6 +1,6 @@
 #include <DX12RHI/DX12BindingGroup.h>
 
-#include <DX12RHI/Allocators/DX12DescriptorAllocator.h>
+#include <DX12RHI/Allocators/DX12BindingGroupAllocator.h>
 
 #include <DX12RHI/DX12Device.h>
 #include <DX12RHI/Resources/DX12ImageView.h>
