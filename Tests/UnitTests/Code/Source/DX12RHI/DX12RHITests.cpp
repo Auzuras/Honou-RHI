@@ -17,6 +17,7 @@
 #include <DX12RHI/DX12Queue.h>
 #include <DX12RHI/Allocators/DX12DescriptorAllocator.h>
 #include <DX12RHI/DX12BindingGroup.h>
+#include <DX12RHI/Allocators/DX12ResourceAllocator.h>
 
 class DX12RHITest : public testing::Test {};
 
@@ -437,43 +438,29 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 	depthBuffer.CreateImage(&device, depth);
 
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> scRTVHeap{};
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> sdepthRTVHeap{};
+	DX12ResourceAllocator RTVAllocator;
+
+	const DX12ResourceAllocator::Description rtvAllocDesc{
+		.allocatorType = DX12ResourceAllocator::Type::HOUNOU_VIEW_ALLOCATOR_TYPE_RTV,
+		.maxAllocations = 10
+	};
+
+	RTVAllocator.CreateResourceAllocator(&device, rtvAllocDesc);
+
+	std::vector<IImageView*> scViews(ISwapChain::MAX_FRAMES_IN_FLIGHT);
+	for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
 	{
-		// SwapChain images
-		{
-			const D3D12_DESCRIPTOR_HEAP_DESC descriptorDesc{
-				.Type = D3D12_DESCRIPTOR_HEAP_TYPE_RTV,
-				.NumDescriptors = ISwapChain::MAX_FRAMES_IN_FLIGHT,
-				.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
-				.NodeMask = 0,
-			};
-
-			device.GetRaw()->CreateDescriptorHeap(&descriptorDesc, IID_PPV_ARGS(&scRTVHeap));
-
-			D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = scRTVHeap->GetCPUDescriptorHandleForHeapStart();
-			const UINT rtvOffset = device.GetRaw()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
-
-			for (uint32_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
-			{
-				device.GetRaw()->CreateRenderTargetView(swapChain.GetImage(i)->CastToDX12()->GetRaw(), nullptr, rtvHandle);
-				rtvHandle.ptr += rtvOffset;
-			}
-		}
-
-		// Depth
-		{
-			const D3D12_DESCRIPTOR_HEAP_DESC descriptorDesc{
-				.Type = D3D12_DESCRIPTOR_HEAP_TYPE_DSV,
-				.NumDescriptors = 1,
-				.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_NONE,
-				.NodeMask = 0,
-			};
-
-			device.GetRaw()->CreateDescriptorHeap(&descriptorDesc, IID_PPV_ARGS(&sdepthRTVHeap));
-			device.GetRaw()->CreateDepthStencilView(depthBuffer.GetRaw(), nullptr, sdepthRTVHeap->GetCPUDescriptorHandleForHeapStart());
-		}
+		scViews[i] = RTVAllocator.AllocateImageView(&device, swapChain.GetImage(i), IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_RTV);
 	}
+	const DX12ResourceAllocator::Description dsvAllocDesc{
+		.allocatorType = DX12ResourceAllocator::Type::HOUNOU_VIEW_ALLOCATOR_TYPE_DSV,
+		.maxAllocations = 10
+	};
+
+	DX12ResourceAllocator DSVAllocator;
+	DSVAllocator.CreateResourceAllocator(&device, dsvAllocDesc);
+
+	IImageView* dsv = DSVAllocator.AllocateImageView(&device, &depthBuffer, IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_DSV);
 
 	DX12ShaderModule vertSM;
 	vertSM.CreateShaderModule(&device, IShaderModule::GetShaderData("Assets/Shaders/Unlit/DX12/Unlit_VERT.cso"));
@@ -683,23 +670,7 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 		cCmdBuffer->AddLabel("Pipeline", { 0.0, 0.0, 1.0, 1.0 });
 
-		D3D12_CPU_DESCRIPTOR_HANDLE scImageHandle = scRTVHeap->GetCPUDescriptorHandleForHeapStart();
-		const UINT rtvOffset = device.GetRaw()->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_RTV);
-		scImageHandle.ptr += rtvOffset * frameIndex;
-
-		D3D12_CPU_DESCRIPTOR_HANDLE depthHandle = sdepthRTVHeap->GetCPUDescriptorHandleForHeapStart();
-
-		//cCmdBuffer->BeginRendering(&scImageHandle, &depthHandle, window.GetWidth(), window.GetHeight());
-		{
-			float clearColor[] = { 0.0f, 0.0f, 0.2f, 1.0f };
-
-			D3D12_CPU_DESCRIPTOR_HANDLE rtv = scImageHandle;
-			D3D12_CPU_DESCRIPTOR_HANDLE dsv = depthHandle;
-
-			cCmdBuffer->CastToDX12()->GetRaw()->OMSetRenderTargets(1, &rtv, FALSE, &dsv);
-			cCmdBuffer->CastToDX12()->GetRaw()->ClearRenderTargetView(rtv, clearColor, 0, nullptr);
-			cCmdBuffer->CastToDX12()->GetRaw()->ClearDepthStencilView(dsv, D3D12_CLEAR_FLAG_DEPTH, 1.0f, 0, 0, nullptr);
-		}
+		cCmdBuffer->BeginRendering(scViews[frameIndex], dsv, window.GetWidth(), window.GetHeight());
 
 		cCmdBuffer->SetViewport(window.GetWidth(), window.GetHeight());
 
@@ -807,18 +778,20 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 				.height = window.GetHeight()
 			};
 
-			swapChain.RecreateSwapChain(&device, scDesc);
-
+			for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
 			{
-				D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = scRTVHeap->GetCPUDescriptorHandleForHeapStart();
-
-				for (uint32_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
-				{
-					device.GetRaw()->CreateRenderTargetView(swapChain.GetImage(i)->CastToDX12()->GetRaw(), nullptr, rtvHandle);
-					rtvHandle.ptr += rtvOffset;
-				}
+				RTVAllocator.FreeImageView(&device, scViews[i]);
 			}
 
+			swapChain.RecreateSwapChain(&device, scDesc);
+
+			for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
+			{
+				scViews[i] = RTVAllocator.AllocateImageView(&device, swapChain.GetImage(i), IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_RTV);
+			}
+
+			DSVAllocator.FreeImageView(&device, dsv);
+				
 			depthBuffer.DestroyImage(&device);
 
 			depth.width = window.GetWidth();
@@ -826,7 +799,7 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 			depthBuffer.CreateImage(&device, depth);
 
-			device.GetRaw()->CreateDepthStencilView(depthBuffer.GetRaw(), nullptr, sdepthRTVHeap->GetCPUDescriptorHandleForHeapStart());
+			dsv = DSVAllocator.AllocateImageView(&device, &depthBuffer, IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_DSV);
 		}
 	}
 }
