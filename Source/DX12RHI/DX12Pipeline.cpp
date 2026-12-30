@@ -41,6 +41,8 @@ void DX12Pipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _
 
 	parameters.push_back(pushConstants);
 
+	m_RootParameters.push_back({});
+
 	size_t group = 1;
 	// Loop over all groups ( DX12 = Spaces | VK = Set )
 	for (const BindingGroup& currentGroup : _pipelineDescription.bindingGroups)
@@ -69,41 +71,39 @@ void DX12Pipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _
 			case IPipeline::BindingType::HOUNOU_BINDING_TYPE_TEXTURE_SRV:
 			default:
 				resourceRanges.back().RangeType							=	D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
-				resourceRanges.back().NumDescriptors					=	currentBinding.count;
+				resourceRanges.back().NumDescriptors					=	1;
 				resourceRanges.back().BaseShaderRegister				=	binding;
 				resourceRanges.back().RegisterSpace						=	group;
 				resourceRanges.back().Flags								=	D3D12_DESCRIPTOR_RANGE_FLAG_NONE;
 				resourceRanges.back().OffsetInDescriptorsFromTableStart =	D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 				desc.resourcesCount += currentBinding.count;
-				binding += currentBinding.count;
 				break;
 			case IPipeline::BindingType::HOUNOU_BINDING_TYPE_UNIFORM_BUFFER:
 				resourceRanges.back().RangeType							=	D3D12_DESCRIPTOR_RANGE_TYPE_CBV;
-				resourceRanges.back().NumDescriptors					=	currentBinding.count;
+				resourceRanges.back().NumDescriptors					=	1;
 				resourceRanges.back().BaseShaderRegister				=	binding;
 				resourceRanges.back().RegisterSpace						=	group;
 				resourceRanges.back().Flags								=	D3D12_DESCRIPTOR_RANGE_FLAG_NONE;
 				resourceRanges.back().OffsetInDescriptorsFromTableStart =	D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 				desc.resourcesCount += currentBinding.count;
-				binding += currentBinding.count;
 				break;
 			case IPipeline::BindingType::HOUNOU_BINDING_TYPE_SAMPLER:
 				samplerRanges.back().RangeType							=	D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER;
-				samplerRanges.back().NumDescriptors						=	currentBinding.count;
+				samplerRanges.back().NumDescriptors						=	1;
 				samplerRanges.back().BaseShaderRegister					=	binding;
 				samplerRanges.back().RegisterSpace						=	group;
 				samplerRanges.back().Flags								=	D3D12_DESCRIPTOR_RANGE_FLAG_NONE;
 				samplerRanges.back().OffsetInDescriptorsFromTableStart	=	D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
 				desc.samplerCount += currentBinding.count;
-				binding += currentBinding.count;
 				break;
 			}
 
-			m_RootParameters.push_back(desc);
+			++binding;
 		}
 
-		++group;
+		m_RootParameters.push_back(desc);
 
+		++group;
 		if (resourceRanges.size() > 0)
 		{
 			ranges.push_back(resourceRanges);

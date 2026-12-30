@@ -19,45 +19,61 @@ void VKPipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _pi
         .size = 128
     };
 
-    m_DescriptorSetLayouts.resize(2);
+    m_DescriptorSetLayouts.resize(_pipelineDescription.bindingGroups.size() + 1);
 
-    const VkDescriptorSetLayoutBinding binding{
-        .binding = 0,
-        .descriptorType = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER,
-        .descriptorCount = 1,
-        .stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
-        .pImmutableSamplers = nullptr
+    const VkDescriptorSetLayoutCreateInfo emptyLayoutInfo{
+        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO
     };
 
-    VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCI{
-        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-        .bindingCount = 1,
-        .pBindings = &binding,
-    };
+    vkCreateDescriptorSetLayout(ldevice, &emptyLayoutInfo, nullptr, &m_DescriptorSetLayouts[0]);
 
-    vkCreateDescriptorSetLayout(ldevice, &descriptorSetLayoutCI, nullptr, &m_DescriptorSetLayouts[0]);
+    uint32_t groupIndex = 1u;
+    // Loop over all groups ( VK = Set | DX12 = Spaces )
+    for (const BindingGroup& currentGroup : _pipelineDescription.bindingGroups)
+    {
+        std::vector<VkDescriptorSetLayoutBinding> bindings{};
+        uint32_t bindingIndex = 0u;
 
-    std::vector<VkDescriptorSetLayoutBinding> bindings(2);
+        // Loop over all bindings
+        for (const Binding& currentBinding : currentGroup.bindings)
+        {
+            VkDescriptorType type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
 
-    bindings[0].binding = 0,
-    bindings[0].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLER;
-    bindings[0].descriptorCount = 1;
-    bindings[0].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
-    bindings[0].pImmutableSamplers = nullptr;
+            switch (currentBinding.type)
+            {
+            case IPipeline::BindingType::HOUNOU_BINDING_TYPE_TEXTURE_SRV:
+            default:
+                type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+                break;
+            case IPipeline::BindingType::HOUNOU_BINDING_TYPE_UNIFORM_BUFFER:
+                type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+                break;
+            case IPipeline::BindingType::HOUNOU_BINDING_TYPE_SAMPLER:
+                type = VK_DESCRIPTOR_TYPE_SAMPLER;
+                break;
+            }
 
-    bindings[1].binding = 1,
-    bindings[1].descriptorType = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
-    bindings[1].descriptorCount = 1;
-    bindings[1].stageFlags = VK_SHADER_STAGE_FRAGMENT_BIT;
-    bindings[1].pImmutableSamplers = nullptr;
+            const VkDescriptorSetLayoutBinding binding{
+                .binding            =   bindingIndex,
+                .descriptorType     =   type,
+                .descriptorCount    =   1,
+                .stageFlags         =   VK_SHADER_STAGE_ALL,
+                .pImmutableSamplers =   nullptr
+            };
 
-   descriptorSetLayoutCI = {
-        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-        .bindingCount = static_cast<uint32_t>(bindings.size()),
-        .pBindings = bindings.data(),
-    };
+            bindings.push_back(binding);
+            ++bindingIndex;
+        }
 
-    vkCreateDescriptorSetLayout(ldevice, &descriptorSetLayoutCI, nullptr, &m_DescriptorSetLayouts[1]);
+        const VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCI{
+            .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+            .bindingCount   =   static_cast<uint32_t>(bindings.size()),
+            .pBindings      =   bindings.data(),
+        };
+
+        vkCreateDescriptorSetLayout(ldevice, &descriptorSetLayoutCI, nullptr, &m_DescriptorSetLayouts[groupIndex]);
+        ++groupIndex;
+    }
 
     const VkPipelineLayoutCreateInfo pipelineLayoutCI{
         .sType                      =   VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
