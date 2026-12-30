@@ -65,27 +65,28 @@ void DX12SwapChain::RecreateSwapChain(IDevice* _device, const Description& _desc
 {
 	DestroySwapChainImages(_device);
 
-	m_SwapChain->ResizeBuffers(ISwapChain::MAX_FRAMES_IN_FLIGHT, _description.width, _description.height, DXGI_FORMAT_R8G8B8A8_UNORM, 0);
+	HRESULT hr = m_SwapChain->ResizeBuffers(ISwapChain::MAX_FRAMES_IN_FLIGHT, _description.width, _description.height, DXGI_FORMAT_R8G8B8A8_UNORM, 0);
 
 	CreateSwapChainImages(_device, _description.width, _description.height);
 }
 
 void DX12SwapChain::DestroySwapChain(IInstance* _instance, IDevice* _device)
-{}
+{
+	DestroySwapChainImages(_device);
+
+	m_SwapChain = nullptr;
+}
 
 uint32_t DX12SwapChain::Acquire(IDevice* _device, uint32_t _frameIndex)
 {
-	const UINT pFence = m_SwapChainFenceValues[_frameIndex];
 	p_CurrentImageIndex = m_SwapChain->GetCurrentBackBufferIndex();
-	const UINT cFence = m_SwapChainFenceValues[p_CurrentImageIndex];
 
-	if (m_SwapChainFence->GetCompletedValue() < cFence)
+	const UINT64 fenceValue = m_SwapChainFenceValues[p_CurrentImageIndex];
+	if (fenceValue != 0 && m_SwapChainFence->GetCompletedValue() < fenceValue)
 	{
-		m_SwapChainFence->SetEventOnCompletion(cFence, m_SwapChainEvent);
+		m_SwapChainFence->SetEventOnCompletion(fenceValue, m_SwapChainEvent);
 		WaitForSingleObjectEx(m_SwapChainEvent, INFINITE, FALSE);
 	}
-
-	m_SwapChainFenceValues[p_CurrentImageIndex] = pFence + 1;
 
 	return p_CurrentImageIndex;
 }
@@ -93,11 +94,13 @@ uint32_t DX12SwapChain::Acquire(IDevice* _device, uint32_t _frameIndex)
 void DX12SwapChain::Present(IDevice* _device, IQueue* _presentQueue, uint32_t _frameIndex)
 {
 	ID3D12CommandQueue* const queue = _presentQueue->CastToDX12()->GetRaw();
+	ID3D12Device* const device = _device->CastToDX12()->GetRaw();
 
-	m_SwapChain->Present(1, 0);
+	HRESULT result = m_SwapChain->Present(1, 0);
+	const UINT64 fenceValue = m_NextFenceValue++;
+	result = queue->Signal(m_SwapChainFence.Get(), fenceValue);
 
-	const UINT cFence = m_SwapChainFenceValues[p_CurrentImageIndex];
-	queue->Signal(m_SwapChainFence.Get(), cFence);
+	m_SwapChainFenceValues[p_CurrentImageIndex] = fenceValue;
 }
 
 std::vector<SyncPoint> DX12SwapChain::GetWaitPoints(uint32_t _frameIndex)
@@ -157,6 +160,13 @@ void DX12SwapChain::CreateSwapChainSyncObjects(IDevice* _device)
 
 	const HRESULT result = device->CreateFence(0, D3D12_FENCE_FLAG_NONE, IID_PPV_ARGS(&m_SwapChainFence));
 	m_SwapChainEvent = CreateEvent(nullptr, false, false, nullptr);
+
+	m_NextFenceValue = 1u;
+
+	for (UINT i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
+	{
+		m_SwapChainFenceValues[i] = 0u;
+	}
 }
 
 void DX12SwapChain::DestroySwapChainSyncObjects(IDevice* _device)

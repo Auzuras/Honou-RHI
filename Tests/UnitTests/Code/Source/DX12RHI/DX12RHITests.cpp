@@ -156,14 +156,14 @@ TEST(DX12RHITest, CommandAllocatorTest)
 
 TEST(DX12RHITest, Mesh)
 {
+	tobj_scene_f scene;
+	tobj_load_config config = tobj_default_config();
+	tobj_diag diagnostic = { 0 };
+
 	std::vector<Vertex> vertices{};
 	std::vector<uint16_t> indices{};
 
-	tobj_scene_f scene;
-	tobj_load_config cfg = tobj_default_config();
-	tobj_diag diag = { 0 };
-
-	if (tobj_load_obj_from_file_f(&scene, "Assets/Meshes/Knight.obj", &cfg, &diag) == TOBJ_OK)
+	if (tobj_load_obj_from_file_f(&scene, "Assets/Meshes/DamagedHelmet.obj", &config, &diagnostic) == TOBJ_OK)
 	{
 		for (size_t shape = 0; shape < scene.num_shapes; ++shape)
 		{
@@ -174,7 +174,7 @@ TEST(DX12RHITest, Mesh)
 				tobj_index idx = mesh->indices[i];
 
 				const Vertex v{
-					.position = { scene.attrib.vertices.ptr[3 * idx.vertex_index + 0], scene.attrib.vertices.ptr[3 * idx.vertex_index + 3], scene.attrib.vertices.ptr[3 * idx.vertex_index + 2] },
+					.position = { scene.attrib.vertices.ptr[3 * idx.vertex_index + 0], scene.attrib.vertices.ptr[3 * idx.vertex_index + 1], scene.attrib.vertices.ptr[3 * idx.vertex_index + 2] },
 					.normal = { scene.attrib.normals.ptr[3 * idx.normal_index + 0], scene.attrib.normals.ptr[3 * idx.normal_index + 1], scene.attrib.normals.ptr[3 * idx.normal_index + 2] },
 					.textCoords = { scene.attrib.texcoords.ptr[2 * idx.texcoord_index + 0], scene.attrib.texcoords.ptr[2 * idx.texcoord_index + 1] }
 				};
@@ -217,6 +217,9 @@ TEST(DX12RHITest, Mesh)
 
 	device.DestroyDevice();
 	instance.DestroyInstance();
+
+	tobj_scene_free_f(&scene);
+	tobj_diag_free(&diagnostic, NULL);
 }
 
 TEST(DX12RHITest, Texture)
@@ -412,10 +415,16 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 	graphicsQueue.CreateQueue(&device, IQueue::Type::QUEUE_TYPE_GRAPHICS);
 
 	// Commands
-	DX12CommandAllocator cmdAlloc;
-	cmdAlloc.CreateCommandAllocator(&device);
+	const uint32_t cmdCount = ISwapChain::MAX_FRAMES_IN_FLIGHT + 1;
 
-	std::vector<ICommandBuffer*> cmdBuffers = cmdAlloc.AllocateCommandBuffers(&device, ISwapChain::MAX_FRAMES_IN_FLIGHT + 1);
+	std::array<DX12CommandAllocator, cmdCount> cmdAllocs;
+	std::vector<ICommandBuffer*> cmdBuffers(cmdCount);
+
+	for (size_t i = 0; i < cmdCount; ++i)
+	{
+		cmdAllocs[i].CreateCommandAllocator(&device);
+		cmdBuffers[i] = cmdAllocs[i].AllocateCommandBuffer(&device);
+	}
 
 	ISwapChain::Description scDesc{
 		.width = window.GetWidth(),
@@ -562,6 +571,9 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 	indexBuffer.CreateBuffer(&device, indexDesc);
 	indexBuffer.SetName(&device, "Knight Index Buffer");
 
+	tobj_scene_free_f(&scene);
+	tobj_diag_free(&diagnostic, NULL);
+
 	stbi_set_flip_vertically_on_load(true);
 
 	DX12Image albedoTexture;
@@ -626,9 +638,9 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 		float dt = std::chrono::duration<float>(currentTime - lastTime).count();
 		lastTime = currentTime;
 
-		swapChain.Acquire(&device, frameIndex);
+		uint32_t imageIndex = swapChain.Acquire(&device, frameIndex);
 
-		ICommandBuffer* cCmdBuffer = cmdBuffers[frameIndex];
+		ICommandBuffer* cCmdBuffer = cmdBuffers[imageIndex];
 
 		cCmdBuffer->Open();
 
@@ -670,7 +682,7 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 		cCmdBuffer->AddLabel("Pipeline", { 0.0, 0.0, 1.0, 1.0 });
 
-		cCmdBuffer->BeginRendering(scViews[frameIndex], dsv, window.GetWidth(), window.GetHeight());
+		cCmdBuffer->BeginRendering(scViews[imageIndex], dsv, window.GetWidth(), window.GetHeight());
 
 		cCmdBuffer->SetViewport(window.GetWidth(), window.GetHeight());
 
@@ -802,6 +814,25 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 			dsv = DSVAllocator.AllocateImageView(&device, &depthBuffer, IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_DSV);
 		}
 	}
+
+	graphicsQueue.WaitIdle();
+
+	descriptorAllocator.FreeDescriptor(&device, descriptor);
+	descriptorAllocator.FreeDescriptor(&device, uniformDescriptor);
+
+	for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
+	{
+		RTVAllocator.FreeImageView(&device, scViews[i]);
+	}
+
+	DSVAllocator.FreeImageView(&device, dsv);
+
+	for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
+	{
+		cmdAllocs[i].FreeCommandBuffer(&device, cmdBuffers[i]);
+	}
+
+	swapChain.DestroySwapChain(&instance, &device);
 }
 
 //TEST(VKRHITest, ComputeRenderLoop)

@@ -54,5 +54,5 @@ void DX12DescriptorAllocator::FreeDescriptors(IDevice* _device, const std::vecto
 
 void DX12DescriptorAllocator::FreeDescriptor(IDevice* _device, IBindingGroup* _descriptor)
 {
-
+	delete _descriptor;
 }

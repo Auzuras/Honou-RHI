@@ -29,6 +29,7 @@ D3D12_RESOURCE_STATES ToDX12Layout(ICommandBuffer::Layout _layout)
 
 void DX12CommandBuffer::Open() const
 {
+	m_Allocator->GetRaw()->Reset();
 	m_CommandBuffer->Reset(m_Allocator->GetRaw(), nullptr);
 }
 
