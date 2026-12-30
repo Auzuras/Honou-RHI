@@ -22,6 +22,8 @@ public:
 
 private:
 
+	friend class DX12ResourceAllocator;
+
 	static D3D12_FILTER MapSamplerFilterToDX12Format(const Description::Filter _filter)
 	{
 		switch (_filter)

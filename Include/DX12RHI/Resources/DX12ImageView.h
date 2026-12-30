@@ -22,6 +22,8 @@ public:
 
 private:
 
+	friend class DX12ResourceAllocator;
+
 	D3D12_CPU_DESCRIPTOR_HANDLE m_ImageViewHandle = {};
 };
 

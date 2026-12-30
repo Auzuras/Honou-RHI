@@ -8,9 +8,19 @@ class VKImageView;
 class DX12ImageView;
 class OGLImageView;
 
+#include <cstdint>
+
 class IImageView
 {
 public:
+
+	enum class Type : uint8_t
+	{
+		HOUNOU_IMAGE_VIEW_TYPE_SRV = 0,
+		HOUNOU_IMAGE_VIEW_TYPE_UAV = 1,
+		HOUNOU_IMAGE_VIEW_TYPE_RTV = 2,
+		HOUNOU_IMAGE_VIEW_TYPE_DSV = 3
+	};
 
 	virtual ~IImageView() = default;
 

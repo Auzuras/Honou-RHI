@@ -8,9 +8,19 @@ class VKBufferView;
 class DX12BufferView;
 class OGLBufferView;
 
+#include <cstdint>
+
 class IBufferView
 {
 public:
+
+	enum class Type : uint8_t
+	{
+		HOUNOU_IMAGE_VIEW_TYPE_CBV = 0,
+		HOUNOU_IMAGE_VIEW_TYPE_SRV = 1,
+		HOUNOU_IMAGE_VIEW_TYPE_UAV = 2
+	};
+
 	virtual ~IBufferView() = default;
 
 	virtual void CreateBufferView(IDevice* _device, IBuffer* _buffer)
