@@ -18,11 +18,11 @@ public:
 	void DestroyDescriptorAllocator(IDevice* _device) override final;
 
 
-	std::vector<IDescriptor*> AllocateDescriptors(IDevice* _device, IPipeline* _pipeline, uint32_t _set, uint32_t _count) override final;
-	IDescriptor* AllocateDescriptor(IDevice* _device, IPipeline* _pipeline, uint32_t _set) override final;
+	std::vector<IBindingGroup*> AllocateDescriptors(IDevice* _device, IPipeline* _pipeline, uint32_t _set, uint32_t _count) override final;
+	IBindingGroup* AllocateDescriptor(IDevice* _device, IPipeline* _pipeline, uint32_t _set) override final;
 
-	void FreeDescriptors(IDevice* _device, const std::vector<IDescriptor*>& _descriptors) override final;
-	void FreeDescriptor(IDevice* _device, IDescriptor* _descriptor) override final;
+	void FreeDescriptors(IDevice* _device, const std::vector<IBindingGroup*>& _descriptors) override final;
+	void FreeDescriptor(IDevice* _device, IBindingGroup* _descriptor) override final;
 
 	VKDescriptorAllocator* CastToVK() { return this; }
 	DX12DescriptorAllocator* CastToDX12() { return nullptr; }

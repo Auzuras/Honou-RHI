@@ -6,9 +6,18 @@
 #include <wrl.h>
 #include <d3d12.h>
 
+#include <vector>
+
 class DX12Pipeline : public IPipeline
 {
 public:
+
+	struct RootDescription
+	{
+		uint32_t resourcesCount = 0u;
+		uint32_t samplerCount = 0u;
+	};
+
 	~DX12Pipeline() override final = default;
 
 	void CreatePipeline(IDevice* _device, const GraphicsDescription& _pipelineDescription) override final;
@@ -17,12 +26,15 @@ public:
 
 	ID3D12PipelineState* const GetRaw() { return m_Pipeline.Get(); }
 	ID3D12RootSignature* const GetLayout() { return m_PipelineLayout.Get(); }
+	RootDescription GetRootParameter(size_t _set) const { return m_RootParameters[_set]; }
 
 	VKPipeline* CastToVK() override final { return nullptr; }
 	DX12Pipeline* CastToDX12() override final { return this; }
 	OGLPipeline* CastToOGL() override final { return nullptr; }
 
 private:
+
+	std::vector<RootDescription> m_RootParameters = {};
 
 	Microsoft::WRL::ComPtr<ID3D12PipelineState> m_Pipeline = nullptr;
 	Microsoft::WRL::ComPtr<ID3D12RootSignature> m_PipelineLayout = nullptr;

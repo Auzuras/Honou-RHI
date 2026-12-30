@@ -1,4 +1,4 @@
-#include <VKRHI/VKDescriptor.h>
+#include <VKRHI/VKBindingGroup.h>
 
 #include <VKRHI/VKDevice.h>
 #include <VKRHI/VKBuffer.h>
@@ -7,14 +7,14 @@
 #include <VKRHI/VKImageView.h>
 #include <VKRHI/VKSampler.h>
 
-void VKDescriptor::Update(IDevice* _device, IBufferView* _bufferView, uint32_t _binding, bool _storage) const
+void VKBindingGroup::Update(IDevice* _device, IBufferView* _bufferView, uint32_t _binding, bool _storage) const
 {
 	const VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
 	const VkDescriptorBufferInfo bufferInfo = _bufferView->CastToVK()->GetRaw();
 
 	VkWriteDescriptorSet descriptorWrite{
 		.sType = VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-		.dstSet = m_Descriptor,
+		.dstSet = m_BindingGroupHandle,
 		.dstBinding = _binding,
 		.dstArrayElement = 0,
 		.descriptorCount = 1,
@@ -25,7 +25,7 @@ void VKDescriptor::Update(IDevice* _device, IBufferView* _bufferView, uint32_t _
 	vkUpdateDescriptorSets(lDevice, 1, &descriptorWrite, 0, nullptr);
 }
 
-void VKDescriptor::Update(IDevice* _device, IImageView* _imageView, uint32_t _binding, bool _storage) const
+void VKBindingGroup::Update(IDevice* _device, IImageView* _imageView, uint32_t _binding, bool _storage) const
 {
 	const VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
 
@@ -36,7 +36,7 @@ void VKDescriptor::Update(IDevice* _device, IImageView* _imageView, uint32_t _bi
 
 	const VkWriteDescriptorSet descriptorWrite{
 		.sType				=	VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-		.dstSet				=	m_Descriptor,
+		.dstSet				=	m_BindingGroupHandle,
 		.dstBinding			=	_binding,
 		.dstArrayElement	=	0,
 		.descriptorCount	=	1,
@@ -47,7 +47,7 @@ void VKDescriptor::Update(IDevice* _device, IImageView* _imageView, uint32_t _bi
 	vkUpdateDescriptorSets(lDevice, 1, &descriptorWrite, 0, nullptr);
 }
 
-void VKDescriptor::Update(IDevice* _device, ISampler* _sampler, uint32_t _binding) const
+void VKBindingGroup::Update(IDevice* _device, ISampler* _sampler, uint32_t _binding) const
 {
 	const VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
 
@@ -57,7 +57,7 @@ void VKDescriptor::Update(IDevice* _device, ISampler* _sampler, uint32_t _bindin
 
 	const VkWriteDescriptorSet descriptorWrite{
 		.sType				=	VK_STRUCTURE_TYPE_WRITE_DESCRIPTOR_SET,
-		.dstSet				=	m_Descriptor,
+		.dstSet				=	m_BindingGroupHandle,
 		.dstBinding			=	_binding,
 		.dstArrayElement	=	0,
 		.descriptorCount	=	1,

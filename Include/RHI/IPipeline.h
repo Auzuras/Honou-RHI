@@ -8,7 +8,7 @@ class OGLPipeline;
 class IDevice;
 class IShaderModule;
 
-#include <span>
+#include <vector>
 
 class IPipeline
 {
@@ -18,29 +18,29 @@ public:
 	{
 		HOUNOU_SHADER_STAGE_VERTEX,
 		HOUNOU_SHADER_STAGE_FRAGMENT,
-		HOUNOU_SHADER_STAGE_ALL,
+		HOUNOU_SHADER_STAGE_ALL
+	};
+
+	enum class BindingType : int8_t
+	{
+		HOUNOU_BINDING_TYPE_TEXTURE_SRV,
+		HOUNOU_BINDING_TYPE_TEXTURE_UAV,
+		HOUNOU_BINDING_TYPE_UNIFORM_BUFFER,
+		HOUNOU_BINDING_TYPE_SAMPLER,
 	};
 
 	struct Binding
 	{
-		uint32_t slot	= 0ul;
-		uint32_t count	= 1ul;
-		ShaderStage shaderStage = ShaderStage::HOUNOU_SHADER_STAGE_ALL;
+		uint32_t count				=	1ul;
+		BindingType type			=	BindingType::HOUNOU_BINDING_TYPE_UNIFORM_BUFFER;
+		ShaderStage shaderStage		=	ShaderStage::HOUNOU_SHADER_STAGE_ALL;
 	};
 
-	struct BindingSpaceDescription
+	struct BindingGroup
 	{
-		std::span<const Binding> Bindings = {};
+		std::initializer_list<Binding> bindings;
 	};
 
-	struct LayoutDescription
-	{
-		std::span<BindingSpaceDescription> BindingSpaces = {};
-
-		uint32_t    pushConstantSize = 0;
-		ShaderStage pushConstantShaderStage = ShaderStage::HOUNOU_SHADER_STAGE_ALL;
-	};
-	
 	struct ShaderDescription
 	{
 		IShaderModule* shader = nullptr;
@@ -49,7 +49,7 @@ public:
 
 	struct GraphicsDescription
 	{
-		BindingSpaceDescription Bindings;
+		std::initializer_list<BindingGroup> bindingGroups;
 
 		ShaderDescription vertexShader;
 		ShaderDescription fragmentShader;
@@ -57,7 +57,8 @@ public:
 
 	struct ComputeDescription
 	{
-		BindingSpaceDescription Bindings;
+		uint32_t bindingGroupsCount = 0ul;
+		BindingGroup* bindingGroups = nullptr;
 
 		ShaderDescription computeShader;
 	};

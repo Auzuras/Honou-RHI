@@ -7,18 +7,8 @@
 #include <DX12RHI/DX12Image.h>
 #include <DX12RHI/DX12ImageView.h>
 #include <DX12RHI/DX12Pipeline.h>
-//#include <DX12RHI/DX12Descriptor.h>
+#include <DX12RHI/DX12BindingGroup.h>
 
-//VkPipelineBindPoint ToVkPipelineBindPoint(IPipeline::PipelineType _pipelineType)
-//{
-//	switch (_pipelineType)
-//	{
-//	default:
-//	case IPipeline::PipelineType::HOUNOU_PIPELINE_TYPE_GRAPHICS:	return VK_PIPELINE_BIND_POINT_GRAPHICS;
-//	case IPipeline::PipelineType::HOUNOU_PIPELINE_TYPE_COMPUTE:		return VK_PIPELINE_BIND_POINT_COMPUTE;
-//	}
-//}
-//
 D3D12_RESOURCE_STATES ToDX12Layout(ICommandBuffer::Layout _layout)
 {
 	switch (_layout)
@@ -227,9 +217,19 @@ void DX12CommandBuffer::BindConstants(IPipeline* _pipeline, uint32_t _offset, ui
 	m_CommandBuffer->SetGraphicsRoot32BitConstants(0, _size / sizeof(uint32_t), _data, 0);
 }
 
-void DX12CommandBuffer::BindDescriptor(IPipeline* _pipeline, IDescriptor* _descriptor, uint32_t _set) const
+void DX12CommandBuffer::BindBindingGroup(IPipeline* _pipeline, IBindingGroup* _bindingGroup, uint32_t _index) const
 {
-	
+	DX12BindingGroup* bindingGroup = _bindingGroup->CastToDX12();
+
+	if (bindingGroup->GetResourcesHandle().ptr != 0)
+	{
+		m_CommandBuffer->SetGraphicsRootDescriptorTable(_index, bindingGroup->GetResourcesHandle());
+	}
+
+	if (bindingGroup->GetSamplersHandle().ptr != 0)
+	{
+		m_CommandBuffer->SetGraphicsRootDescriptorTable(_index + 1, bindingGroup->GetSamplersHandle());
+	}
 }
 
 void DX12CommandBuffer::Draw(uint32_t _vertexCount) const

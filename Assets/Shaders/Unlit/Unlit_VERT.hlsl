@@ -1,7 +1,14 @@
-cbuffer ModelCB : register(b0, space0)
+struct ModelCB
 {
     float4x4 model;
 };
+
+#ifdef VULKAN
+[[vk::push_constant]]
+ConstantBuffer<ModelCB> modelCB;
+#else
+ConstantBuffer<ModelCB> modelCB : register(b0, space0);
+#endif
 
 cbuffer CameraUBO : register(b0, space1)
 {
@@ -31,7 +38,7 @@ VertexShaderOutput main(VertexShaderInput IN)
 
     OUT.TexCoords = IN.TexCoords;
 
-    float4 worldPos = mul(model, float4(IN.Position, 1.0f));
+    float4 worldPos = mul(modelCB.model, float4(IN.Position, 1.0f));    
     OUT.Position = mul(viewProjection, worldPos);
 
     return OUT;

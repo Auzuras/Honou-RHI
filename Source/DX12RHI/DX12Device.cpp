@@ -90,8 +90,8 @@ DX12DescriptorHandle DX12Device::AllocateResourceDescriptor(uint32_t _size)
 	UINT stride = m_Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 
 	DX12DescriptorHandle handle{};
-	handle.cpuHandle.ptr = cpuHeapStart.ptr + stride * m_CPUResourcesAllocations;
-	handle.gpuHandle.ptr = gpuHeapStart.ptr + stride * m_CPUResourcesAllocations;
+	handle.cpuHandle.ptr = cpuHeapStart.ptr + stride * m_GPUResourcesAllocations;
+	handle.gpuHandle.ptr = gpuHeapStart.ptr + stride * m_GPUResourcesAllocations;
 
 	m_GPUResourcesAllocations += _size;
 
@@ -106,10 +106,10 @@ DX12DescriptorHandle DX12Device::AllocateSamplerDescriptor(uint32_t _size)
 	UINT stride = m_Device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER);
 
 	DX12DescriptorHandle handle{};
-	handle.cpuHandle.ptr = cpuHeapStart.ptr + stride * m_CPUResourcesAllocations;
-	handle.gpuHandle.ptr = gpuHeapStart.ptr + stride * m_CPUResourcesAllocations;
+	handle.cpuHandle.ptr = cpuHeapStart.ptr + stride * m_GPUSamplerAllocations;
+	handle.gpuHandle.ptr = gpuHeapStart.ptr + stride * m_GPUSamplerAllocations;
 
-	m_CPUResourcesAllocations += _size;
+	m_GPUSamplerAllocations += _size;
 
 	return handle;
 }

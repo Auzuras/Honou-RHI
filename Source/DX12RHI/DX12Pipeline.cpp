@@ -25,80 +25,126 @@ void DX12Pipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _
 		.bottom		=	1080
 	};
 
-	// HARDCODED
-	const D3D12_DESCRIPTOR_RANGE1 cbvRange{
-		.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_CBV,
-		.NumDescriptors = 1,
-		.BaseShaderRegister = 0,
-		.RegisterSpace = 1,
-		.Flags = D3D12_DESCRIPTOR_RANGE_FLAG_NONE,
-		.OffsetInDescriptorsFromTableStart =
-			D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND
+	std::vector<std::vector<D3D12_DESCRIPTOR_RANGE1>> ranges{};
+	std::vector<D3D12_ROOT_PARAMETER1> parameters{};
+
+	const D3D12_ROOT_PARAMETER1 pushConstants{
+		.ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,
+		.Constants{
+			.ShaderRegister = 0,
+			.RegisterSpace = 0,
+			.Num32BitValues = 16
+		},
+		.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX
 	};
 
-	const D3D12_DESCRIPTOR_RANGE1 textureRange{
-		.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SRV,
-		.NumDescriptors = 1,
-		.BaseShaderRegister = 0,
-		.RegisterSpace = 2,
-		.Flags = D3D12_DESCRIPTOR_RANGE_FLAG_NONE,
-		.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND
-	};
 
-	const D3D12_DESCRIPTOR_RANGE1 samplerRange{
-		.RangeType = D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER,
-		.NumDescriptors = 1,
-		.BaseShaderRegister = 0,
-		.RegisterSpace = 2,
-		.Flags = D3D12_DESCRIPTOR_RANGE_FLAG_NONE,
-		.OffsetInDescriptorsFromTableStart = D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND
-	};
+	parameters.push_back(pushConstants);
 
-	const D3D12_ROOT_PARAMETER1 rootParams[]{
-		// ModelCB : register(b0, space0)
+	size_t group = 1;
+	// Loop over all groups ( DX12 = Spaces | VK = Set )
+	for (const BindingGroup& currentGroup : _pipelineDescription.bindingGroups)
+	{
+		std::vector<D3D12_DESCRIPTOR_RANGE1> resourceRanges{};
+		std::vector<D3D12_DESCRIPTOR_RANGE1> samplerRanges{};
+
+		size_t binding = 0;
+
+		RootDescription desc{};
+
+		// Loop over all bindings
+		for (const Binding& currentBinding : currentGroup.bindings)
 		{
-			.ParameterType = D3D12_ROOT_PARAMETER_TYPE_32BIT_CONSTANTS,
-			.Constants{
-				.ShaderRegister = 0,
-				.RegisterSpace = 0,
-				.Num32BitValues = 16
-			},
-			.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX
-		},
-		// CameraUBO : register(b0, space1)
-		{
-			.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,
-			.DescriptorTable{
-				.NumDescriptorRanges = 1,
-				.pDescriptorRanges = &cbvRange
-			},
-			.ShaderVisibility = D3D12_SHADER_VISIBILITY_VERTEX
-		},
-		// Textures : t0, t1, t2, space2
-		{
-			.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,
-			.DescriptorTable{
-				.NumDescriptorRanges = 1,
-				.pDescriptorRanges = &textureRange
-			},
-			.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL
-		},
-		// Sampler : s0, space2
-		{
-			.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,
-			.DescriptorTable{
-				.NumDescriptorRanges = 1,
-				.pDescriptorRanges = &samplerRange
-			},
-			.ShaderVisibility = D3D12_SHADER_VISIBILITY_PIXEL
+			if (currentBinding.type == IPipeline::BindingType::HOUNOU_BINDING_TYPE_SAMPLER)
+			{
+				samplerRanges.push_back(D3D12_DESCRIPTOR_RANGE1{});
+			}
+			else
+			{
+				resourceRanges.push_back(D3D12_DESCRIPTOR_RANGE1{});
+			}
+
+			switch (currentBinding.type)
+			{
+			case IPipeline::BindingType::HOUNOU_BINDING_TYPE_TEXTURE_SRV:
+			default:
+				resourceRanges.back().RangeType							=	D3D12_DESCRIPTOR_RANGE_TYPE_SRV;
+				resourceRanges.back().NumDescriptors					=	currentBinding.count;
+				resourceRanges.back().BaseShaderRegister				=	binding;
+				resourceRanges.back().RegisterSpace						=	group;
+				resourceRanges.back().Flags								=	D3D12_DESCRIPTOR_RANGE_FLAG_NONE;
+				resourceRanges.back().OffsetInDescriptorsFromTableStart =	D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+				desc.resourcesCount += currentBinding.count;
+				binding += currentBinding.count;
+				break;
+			case IPipeline::BindingType::HOUNOU_BINDING_TYPE_UNIFORM_BUFFER:
+				resourceRanges.back().RangeType							=	D3D12_DESCRIPTOR_RANGE_TYPE_CBV;
+				resourceRanges.back().NumDescriptors					=	currentBinding.count;
+				resourceRanges.back().BaseShaderRegister				=	binding;
+				resourceRanges.back().RegisterSpace						=	group;
+				resourceRanges.back().Flags								=	D3D12_DESCRIPTOR_RANGE_FLAG_NONE;
+				resourceRanges.back().OffsetInDescriptorsFromTableStart =	D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+				desc.resourcesCount += currentBinding.count;
+				binding += currentBinding.count;
+				break;
+			case IPipeline::BindingType::HOUNOU_BINDING_TYPE_SAMPLER:
+				samplerRanges.back().RangeType							=	D3D12_DESCRIPTOR_RANGE_TYPE_SAMPLER;
+				samplerRanges.back().NumDescriptors						=	currentBinding.count;
+				samplerRanges.back().BaseShaderRegister					=	binding;
+				samplerRanges.back().RegisterSpace						=	group;
+				samplerRanges.back().Flags								=	D3D12_DESCRIPTOR_RANGE_FLAG_NONE;
+				samplerRanges.back().OffsetInDescriptorsFromTableStart	=	D3D12_DESCRIPTOR_RANGE_OFFSET_APPEND;
+				desc.samplerCount += currentBinding.count;
+				binding += currentBinding.count;
+				break;
+			}
+
+			m_RootParameters.push_back(desc);
 		}
-	};
+
+		++group;
+
+		if (resourceRanges.size() > 0)
+		{
+			ranges.push_back(resourceRanges);
+
+			const D3D12_ROOT_PARAMETER1 resourcesParameter{
+				.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,
+				.DescriptorTable{
+					.NumDescriptorRanges = static_cast<UINT>(ranges.back().size()),
+					.pDescriptorRanges	= ranges.back().data()
+				},
+				.ShaderVisibility = currentGroup.bindings.begin()->shaderStage == IPipeline::ShaderStage::HOUNOU_SHADER_STAGE_VERTEX ? D3D12_SHADER_VISIBILITY_VERTEX : D3D12_SHADER_VISIBILITY_PIXEL
+			};
+
+			parameters.push_back(resourcesParameter);
+		}
+
+		if (samplerRanges.size() > 0)
+		{
+			ranges.push_back(samplerRanges);
+
+			const D3D12_ROOT_PARAMETER1 samplersParameter{
+				.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,
+				.DescriptorTable{
+					.NumDescriptorRanges = static_cast<UINT>(ranges.back().size()),
+					.pDescriptorRanges = ranges.back().data()
+				},
+				.ShaderVisibility = currentGroup.bindings.begin()->shaderStage == IPipeline::ShaderStage::HOUNOU_SHADER_STAGE_VERTEX ? D3D12_SHADER_VISIBILITY_VERTEX : D3D12_SHADER_VISIBILITY_PIXEL
+			};
+
+			parameters.push_back(samplersParameter);
+		}
+
+		resourceRanges.clear();
+		samplerRanges.clear();
+	}
 
 	const D3D12_VERSIONED_ROOT_SIGNATURE_DESC rootDesc{
 		.Version = D3D_ROOT_SIGNATURE_VERSION_1_1,
 		.Desc_1_1{
-			.NumParameters		= _countof(rootParams),
-			.pParameters		= rootParams,
+			.NumParameters		= static_cast<UINT>(parameters.size()),
+			.pParameters		= parameters.data(),
 			.NumStaticSamplers	= 0,
 			.pStaticSamplers	= nullptr,
 			.Flags				= D3D12_ROOT_SIGNATURE_FLAG_ALLOW_INPUT_ASSEMBLER_INPUT_LAYOUT
@@ -112,14 +158,20 @@ void DX12Pipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _
 
 	if (FAILED(result))
 	{
+		if (error)
+		{
 
+		}
 	}
 
 	result = device->CreateRootSignature(0, signature->GetBufferPointer(), signature->GetBufferSize(), IID_PPV_ARGS(&m_PipelineLayout));
 
 	if (FAILED(result))
 	{
+		if (error)
+		{
 
+		}
 	}
 
 	const D3D12_RENDER_TARGET_BLEND_DESC rtBlendDesc{

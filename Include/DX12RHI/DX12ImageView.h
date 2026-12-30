@@ -18,11 +18,11 @@ public:
 	DX12ImageView* CastToDX12() override final { return this; }
 	OGLImageView* CastToOGL() override final { return nullptr; }
 
-	D3D12_CPU_DESCRIPTOR_HANDLE GetRaw() const { return m_ViewHandle; }
+	D3D12_CPU_DESCRIPTOR_HANDLE GetRaw() const { return m_ImageViewHandle; }
 
 private:
 
-	D3D12_CPU_DESCRIPTOR_HANDLE m_ViewHandle = {};
+	D3D12_CPU_DESCRIPTOR_HANDLE m_ImageViewHandle = {};
 };
 
 #endif //HONOU_RHI_IIMAGEVIEW_H

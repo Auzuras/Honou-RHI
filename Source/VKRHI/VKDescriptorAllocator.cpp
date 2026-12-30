@@ -1,7 +1,7 @@
 #include <VKRHI/VKDescriptorAllocator.h>
 
 #include <VKRHI/VKDevice.h>
-#include <VKRHI/VKDescriptor.h>
+#include <VKRHI/VKBindingGroup.h>
 #include <VKRHI/VKPipeline.h>
 
 #include <array>
@@ -37,7 +37,7 @@ void VKDescriptorAllocator::DestroyDescriptorAllocator(IDevice* _device)
 	vkDestroyDescriptorPool(device, m_DescriptorAllocator, nullptr);
 }
 
-std::vector<IDescriptor*> VKDescriptorAllocator::AllocateDescriptors(IDevice* _device, IPipeline* _pipeline, uint32_t _set, uint32_t _count)
+std::vector<IBindingGroup*> VKDescriptorAllocator::AllocateDescriptors(IDevice* _device, IPipeline* _pipeline, uint32_t _set, uint32_t _count)
 {
 	VkDevice const device = _device->CastToVK()->GetLogicalDevice();
 	VkDescriptorSetLayout const descriptorLayout = _pipeline->CastToVK()->GetDescriptorLayout(_set);
@@ -54,31 +54,31 @@ std::vector<IDescriptor*> VKDescriptorAllocator::AllocateDescriptors(IDevice* _d
 	std::vector<VkDescriptorSet> sets(_count);
 	vkAllocateDescriptorSets(device, &allocateInfo, sets.data());
 
-	std::vector<IDescriptor*> descriptors(_count);
+	std::vector<IBindingGroup*> descriptors(_count);
 	for (size_t i = 0; i < _count; ++i)
 	{
-		VKDescriptor* descriptor = new VKDescriptor();
-		descriptor->m_Descriptor = sets[i];
+		VKBindingGroup* descriptor = new VKBindingGroup();
+		descriptor->m_BindingGroupHandle = sets[i];
 		descriptors[i] = descriptor;
 	}
 
 	return descriptors;
 }
 
-IDescriptor* VKDescriptorAllocator::AllocateDescriptor(IDevice* _device, IPipeline* _pipeline, uint32_t _set)
+IBindingGroup* VKDescriptorAllocator::AllocateDescriptor(IDevice* _device, IPipeline* _pipeline, uint32_t _set)
 {
 	return AllocateDescriptors(_device, _pipeline, _set, 1)[0];
 }
 
-void VKDescriptorAllocator::FreeDescriptors(IDevice* _device, const std::vector<IDescriptor*>& _descriptors)
+void VKDescriptorAllocator::FreeDescriptors(IDevice* _device, const std::vector<IBindingGroup*>& _descriptors)
 {
 	for (size_t i = 0; i < _descriptors.size(); ++i)
 		FreeDescriptor(_device, _descriptors[i]);
 }
 
-void VKDescriptorAllocator::FreeDescriptor(IDevice* _device, IDescriptor* _descriptor)
+void VKDescriptorAllocator::FreeDescriptor(IDevice* _device, IBindingGroup* _descriptor)
 {
 	VkDevice const device = _device->CastToVK()->GetLogicalDevice();
-	vkFreeDescriptorSets(device, m_DescriptorAllocator, 1, &_descriptor->CastToVK()->m_Descriptor);
+	vkFreeDescriptorSets(device, m_DescriptorAllocator, 1, &_descriptor->CastToVK()->m_BindingGroupHandle);
 	delete _descriptor;
 }

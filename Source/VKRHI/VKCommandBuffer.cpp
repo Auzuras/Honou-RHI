@@ -6,7 +6,7 @@
 #include <VKRHI/VKImage.h>
 #include <VKRHI/VKImageView.h>
 #include <VKRHI/VKPipeline.h>
-#include <VKRHI/VKDescriptor.h>
+#include <VKRHI/VKBindingGroup.h>
 
 VkPipelineBindPoint ToVkPipelineBindPoint(IPipeline::PipelineType _pipelineType)
 {
@@ -343,11 +343,11 @@ void VKCommandBuffer::BindConstants(IPipeline* _pipeline, uint32_t _offset, uint
 	vkCmdPushConstants(m_CommandBuffer, pipelineLayout, VK_SHADER_STAGE_VERTEX_BIT, _offset, _size, _data);
 }
 
-void VKCommandBuffer::BindDescriptor(IPipeline* _pipeline, IDescriptor* _descriptor, uint32_t _set) const
+void VKCommandBuffer::BindBindingGroup(IPipeline* _pipeline, IBindingGroup* _bindingGroup, uint32_t _index) const
 {
 	const VkPipelineLayout pipelineLayout = _pipeline->CastToVK()->GetLayout();
-	const VkDescriptorSet descriptor = _descriptor->CastToVK()->GetRaw();
-	vkCmdBindDescriptorSets(m_CommandBuffer, ToVkPipelineBindPoint(_pipeline->GetPipelineType()), pipelineLayout, _set, 1, &descriptor, 0, nullptr);
+	const VkDescriptorSet descriptor = _bindingGroup->CastToVK()->GetRaw();
+	vkCmdBindDescriptorSets(m_CommandBuffer, ToVkPipelineBindPoint(_pipeline->GetPipelineType()), pipelineLayout, _index, 1, &descriptor, 0, nullptr);
 }
 
 void VKCommandBuffer::Draw(uint32_t _vertexCount) const

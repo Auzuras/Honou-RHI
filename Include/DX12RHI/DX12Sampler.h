@@ -11,12 +11,14 @@ class DX12Sampler : public ISampler
 public:
 	~DX12Sampler() override final = default;
 
-	virtual void CreateSampler(IDevice* _device, const Description& _samplerInfo) override final;
-	virtual void DestroySampler(IDevice* _device) override final;
+	void CreateSampler(IDevice* _device, const Description& _samplerInfo) override final;
+	void DestroySampler(IDevice* _device) override final;
 
-	virtual VKSampler* CastToVK() override final { return nullptr; }
-	virtual DX12Sampler* CastToDX12() override final { return this; }
-	virtual OGLSampler* CastToOGL() override final { return nullptr; }
+	VKSampler* CastToVK() override final { return nullptr; }
+	DX12Sampler* CastToDX12() override final { return this; }
+	OGLSampler* CastToOGL() override final { return nullptr; }
+
+	D3D12_CPU_DESCRIPTOR_HANDLE GetRaw() const { return m_SamplerHandle; }
 
 private:
 
@@ -37,8 +39,7 @@ private:
 		}
 	}
 
-	// False good idea (Need to be correctly reworked)
-	Microsoft::WRL::ComPtr<ID3D12DescriptorHeap> m_SamplerDescriptor = nullptr;
+	D3D12_CPU_DESCRIPTOR_HANDLE m_SamplerHandle = {};
 };
 
 #endif //HONOU_RHI_DX12SAMPLER_H

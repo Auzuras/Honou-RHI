@@ -9,9 +9,14 @@
 #include <DX12RHI/DX12CommandAllocator.h>
 #include <DX12RHI/DX12CommandBuffer.h>
 #include <DX12RHI/DX12Image.h>
+#include <DX12RHI/DX12ImageView.h>
 #include <DX12RHI/DX12Buffer.h>
+#include <DX12RHI/DX12BufferView.h>
+#include <DX12RHI/Dx12Sampler.h>
 #include <DX12RHI/DX12ShaderModule.h>
 #include <DX12RHI/DX12Queue.h>
+#include <DX12RHI/DX12DescriptorAllocator.h>
+#include <DX12RHI/DX12BindingGroup.h>
 
 class DX12RHITest : public testing::Test {};
 
@@ -80,6 +85,31 @@ TEST(DX12RHITest, PipelineTest)
 
 	DX12Pipeline pipeline;
 	const IPipeline::GraphicsDescription gPipeline{
+		.bindingGroups = {
+			{
+				.bindings = {
+					{
+						.count = 1u,
+						.type = IPipeline::BindingType::HOUNOU_BINDING_TYPE_UNIFORM_BUFFER,
+						.shaderStage = IPipeline::ShaderStage::HOUNOU_SHADER_STAGE_VERTEX
+					}
+				}
+			},
+			{
+				.bindings = {
+					{
+						.count = 2u,
+						.type = IPipeline::BindingType::HOUNOU_BINDING_TYPE_TEXTURE_SRV,
+						.shaderStage = IPipeline::ShaderStage::HOUNOU_SHADER_STAGE_FRAGMENT
+					},
+					{
+						.count = 1u,
+						.type = IPipeline::BindingType::HOUNOU_BINDING_TYPE_SAMPLER,
+						.shaderStage = IPipeline::ShaderStage::HOUNOU_SHADER_STAGE_FRAGMENT
+					},
+				}
+			}
+		},
 		.vertexShader = {
 			.shader = &vertSM
 		},
@@ -87,6 +117,7 @@ TEST(DX12RHITest, PipelineTest)
 			.shader = &pixSM
 		}
 	};
+
 	pipeline.CreatePipeline(&device, gPipeline);
 	pipeline.DestroyPipeline(&device);
 
@@ -277,6 +308,77 @@ TEST(DX12RHITest, Texture)
 	instance.DestroyInstance();
 }
 
+void LoadAndUploadTexture(IDevice* _device, IQueue* _queue, ICommandBuffer* _cmdBuffer, IImage* _texture, const char* _path)
+{
+	int width, height, channels;
+	unsigned char* data = stbi_load(_path, &width, &height, &channels, STBI_rgb_alpha);
+
+	if (!data) return;
+
+	const IImage::Description imgDesc{
+		.width = static_cast<uint32_t>(width),
+		.height = static_cast<uint32_t>(height),
+		.channelCount = static_cast<uint8_t>(channels),
+		.format = IImage::Format::HONOU_FORMAT_R8G8B8A8_UNORM,
+		.usage = IImage::Usage((uint64_t)IImage::Usage::HOUNOU_USAGE_COLOR_ATTACHMENT | (uint64_t)IImage::Usage::HOUNOU_USAGE_SAMPLED | (uint64_t)IImage::Usage::HOUNOU_USAGE_TRANSFER_DST)
+	};
+
+	_texture->CreateImage(_device, imgDesc);
+
+	const IBuffer::Description stagingDesc{
+		.usage = IBuffer::Usage::USAGE_TRANSFER_SRC,
+		.size = static_cast<size_t>(width * height * 4),
+		.data = data
+	};
+
+	DX12Buffer stagingBuffer;
+	stagingBuffer.CreateBuffer(_device, stagingDesc);
+
+	_cmdBuffer->Open();
+
+	const ICommandBuffer::MemoryBarrierInfo infoIm{
+		.oldLayout = ICommandBuffer::Layout::UNDEFINED,
+		.newLayout = ICommandBuffer::Layout::TRANSFER_DST,
+
+		.syncDest{
+			.stages = ICommandBuffer::PipelineStage::TRANSFER,
+			.access = ICommandBuffer::Access::TRANSFER_WRITE
+		}
+	};
+
+	_cmdBuffer->AddMemoryBarrier(_texture, infoIm);
+
+	_cmdBuffer->Copy(_texture, &stagingBuffer);
+
+	const ICommandBuffer::MemoryBarrierInfo infoIm2{
+		.oldLayout = ICommandBuffer::Layout::TRANSFER_DST,
+		.newLayout = ICommandBuffer::Layout::SHADER_READ,
+
+		.syncSource{
+			.stages = ICommandBuffer::PipelineStage::TRANSFER,
+			.access = ICommandBuffer::Access::TRANSFER_WRITE
+		},
+
+		.syncDest{
+			.stages = ICommandBuffer::PipelineStage::FRAGMENT_SHADER,
+			.access = ICommandBuffer::Access::SHADER_READ
+		}
+	};
+
+	_cmdBuffer->AddMemoryBarrier(_texture, infoIm2);
+
+	_cmdBuffer->Close();
+
+	ICommandBuffer* submitCmdBuffers[] = { _cmdBuffer };
+	_queue->SubmitCommandBuffer(submitCmdBuffers, {}, {});
+
+	_queue->WaitIdle();
+
+	stagingBuffer.DestroyBuffer(_device);
+
+	stbi_image_free(data);
+}
+
 TEST(DX12RHITest, GraphicsRenderLoop)
 {
 	bool windowResized = false;
@@ -371,21 +473,46 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 	DX12ShaderModule vertSM;
 	vertSM.CreateShaderModule(&device, IShaderModule::GetShaderData("Assets/Shaders/Unlit/DX12/Unlit_VERT.cso"));
 
-	DX12ShaderModule fragSM;
-	fragSM.CreateShaderModule(&device, IShaderModule::GetShaderData("Assets/Shaders/Unlit/DX12/Unlit_PIX.cso"));
+	DX12ShaderModule pixSM;
+	pixSM.CreateShaderModule(&device, IShaderModule::GetShaderData("Assets/Shaders/Unlit/DX12/Unlit_PIX.cso"));
 
 	DX12Pipeline pipeline;
 	const IPipeline::GraphicsDescription gPipeline{
+		.bindingGroups = {
+			{
+				.bindings = {
+					{
+						.count = 1u,
+						.type = IPipeline::BindingType::HOUNOU_BINDING_TYPE_UNIFORM_BUFFER,
+						.shaderStage = IPipeline::ShaderStage::HOUNOU_SHADER_STAGE_VERTEX
+					}
+				}
+			},
+			{
+				.bindings = {
+					{
+						.count = 2u,
+						.type = IPipeline::BindingType::HOUNOU_BINDING_TYPE_TEXTURE_SRV,
+						.shaderStage = IPipeline::ShaderStage::HOUNOU_SHADER_STAGE_FRAGMENT
+					},
+					{
+						.count = 1u,
+						.type = IPipeline::BindingType::HOUNOU_BINDING_TYPE_SAMPLER,
+						.shaderStage = IPipeline::ShaderStage::HOUNOU_SHADER_STAGE_FRAGMENT
+					},
+				}
+			}
+		},
 		.vertexShader = {
 			.shader = &vertSM
 		},
 		.fragmentShader = {
-			.shader = &fragSM
+			.shader = &pixSM
 		}
 	};
 	pipeline.CreatePipeline(&device, gPipeline);
 
-	fragSM.DestroyShaderModule(&device);
+	pixSM.DestroyShaderModule(&device);
 	vertSM.DestroyShaderModule(&device);
 
 	tobj_scene_f scene;
@@ -395,7 +522,7 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 	std::vector<Vertex> vertices{};
 	std::vector<uint16_t> indices{};
 
-	if (tobj_load_obj_from_file_f(&scene, "Assets/Meshes/Knight.obj", &config, &diagnostic) == TOBJ_OK)
+	if (tobj_load_obj_from_file_f(&scene, "Assets/Meshes/DamagedHelmet.obj", &config, &diagnostic) == TOBJ_OK)
 	{
 		for (size_t shape = 0; shape < scene.num_shapes; ++shape)
 		{
@@ -440,75 +567,20 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 	stbi_set_flip_vertically_on_load(true);
 
-	int width, height, channels;
-	unsigned char* data = stbi_load("Assets/Textures/Knight.png", &width, &height, &channels, STBI_rgb_alpha);
+	DX12Image albedoTexture;
+	LoadAndUploadTexture(&device, &graphicsQueue, cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT], &albedoTexture, "Assets/Textures/DamagedHelmet/Default_albedo.jpg");
 
-	if (!data) return;
+	DX12Image emissiveTexture;
+	LoadAndUploadTexture(&device, &graphicsQueue, cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT], &emissiveTexture, "Assets/Textures/DamagedHelmet/Default_emissive.jpg");
 
-	const IImage::Description imgDesc{
-		.width = static_cast<uint32_t>(width),
-		.height = static_cast<uint32_t>(height),
-		.channelCount = static_cast<uint8_t>(channels),
-		.format = IImage::Format::HONOU_FORMAT_R8G8B8A8_UNORM,
-		.usage = IImage::Usage((uint64_t)IImage::Usage::HOUNOU_USAGE_COLOR_ATTACHMENT | (uint64_t)IImage::Usage::HOUNOU_USAGE_SAMPLED | (uint64_t)IImage::Usage::HOUNOU_USAGE_TRANSFER_DST)
-	};
+	DX12ImageView albedoView;
+	albedoView.CreateImageView(&device, &albedoTexture);
 
-	DX12Image texture;
-	texture.CreateImage(&device, imgDesc);
+	DX12ImageView emissiveView;
+	emissiveView.CreateImageView(&device, &emissiveTexture);
 
-	const IBuffer::Description stagingDesc{
-		.usage = IBuffer::Usage::USAGE_TRANSFER_SRC,
-		.size = static_cast<size_t>(width * height * 4),
-		.data = data
-	};
-
-	DX12Buffer stagingBuffer;
-	stagingBuffer.CreateBuffer(&device, stagingDesc);
-
-	cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT]->Open();
-
-	const ICommandBuffer::MemoryBarrierInfo infoIm{
-		.oldLayout = ICommandBuffer::Layout::UNDEFINED,
-		.newLayout = ICommandBuffer::Layout::TRANSFER_DST,
-
-		.syncDest{
-			.stages = ICommandBuffer::PipelineStage::TRANSFER,
-			.access = ICommandBuffer::Access::TRANSFER_WRITE
-		}
-	};
-	cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT]->AddMemoryBarrier(&texture, infoIm);
-
-	cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT]->Copy(&texture, &stagingBuffer);
-
-	const ICommandBuffer::MemoryBarrierInfo infoIm2{
-		.oldLayout = ICommandBuffer::Layout::TRANSFER_DST,
-		.newLayout = ICommandBuffer::Layout::SHADER_READ,
-
-		.syncSource{
-			.stages = ICommandBuffer::PipelineStage::TRANSFER,
-			.access = ICommandBuffer::Access::TRANSFER_WRITE
-		},
-
-		.syncDest{
-			.stages = ICommandBuffer::PipelineStage::FRAGMENT_SHADER,
-			.access = ICommandBuffer::Access::SHADER_READ
-		}
-	};
-
-	cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT]->AddMemoryBarrier(&texture, infoIm2);
-	cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT]->Close();
-
-	ICommandBuffer* submitCmdBuffers[] = { cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT] };
-	graphicsQueue.SubmitCommandBuffer(submitCmdBuffers, {}, {});
-	 
-	graphicsQueue.WaitIdle();
-
-	stagingBuffer.DestroyBuffer(&device);
-
-	stbi_image_free(data);
-
-	DX12DescriptorHandle textureView = device.AllocateSRV(&texture);
-	DX12DescriptorHandle sampler = device.AllocateSampler(nullptr);
+	DX12Sampler sampler;
+	sampler.CreateSampler(&device, {});
 
 	struct
 	{
@@ -532,15 +604,19 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 	uniformBuffer.CreateBuffer(&device, uniformDesc);
 	uniformBuffer.SetName(&device, "Camera UBO");
 
-	DX12DescriptorHandle uboView = device.AllocateCBV(&uniformBuffer);
+	DX12BufferView UBOView;
+	UBOView.CreateBufferView(&device, &uniformBuffer);
 
-	DX12DescriptorHandle uniformDescriptor = device.AllocateResourceDescriptor(1);
-	device.GetRaw()->CopyDescriptorsSimple(1, uniformDescriptor.cpuHandle, uboView.cpuHandle, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
-	
-	DX12DescriptorHandle descriptorSampler = device.AllocateSamplerDescriptor(1);
-	DX12DescriptorHandle descriptorTexture = device.AllocateResourceDescriptor(1);
-	device.GetRaw()->CopyDescriptorsSimple(1, descriptorSampler.cpuHandle, sampler.cpuHandle, D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER);
-	device.GetRaw()->CopyDescriptorsSimple(1, descriptorTexture.cpuHandle, textureView.cpuHandle, D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
+	DX12DescriptorAllocator descriptorAllocator{};
+	descriptorAllocator.CreateDescriptorAllocator(&device);
+
+	IBindingGroup* uniformDescriptor = descriptorAllocator.AllocateDescriptor(&device, &pipeline, 1);
+	uniformDescriptor->Update(&device, &UBOView, 0);
+
+	IBindingGroup* descriptor = descriptorAllocator.AllocateDescriptor(&device, &pipeline, 2);
+	descriptor->Update(&device, &albedoView, 0);
+	descriptor->Update(&device, &emissiveView, 1);
+	descriptor->Update(&device, &sampler, 2);
 
 	uint32_t frameIndex = 0;
 
@@ -637,7 +713,7 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 		cameraUBO.projection = VP.PerspectiveProjection(0.1f, 100.f, static_cast<float>(window.GetWidth()) / static_cast<float>(window.GetHeight()), 90.f * KM_DEG_2_RAD(float));
 		cameraUBO.viewProjection = cameraUBO.view * cameraUBO.projection;
 
-		constants.Model = M.TRS(M.Translation(0.f, -2.f, -5.f), M.YRotation(rotation * KM_DEG_2_RAD(float)), M.Scaling(1.f, 1.f, 1.f)).Transpose();
+		constants.Model = M.TRS(M.Translation(0.f, 0.f, -2.f), M.YRotation(rotation * KM_DEG_2_RAD(float)), M.Scaling(1.f, 1.f, 1.f)).Transpose();
 
 		rotation += 25.f * dt;
 
@@ -653,9 +729,9 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 		cCmdBuffer->BindConstants(&pipeline, 0, sizeof(constants), &constants);
 
-		cCmdBuffer->CastToDX12()->GetRaw()->SetGraphicsRootDescriptorTable(1, uniformDescriptor.gpuHandle);
-		cCmdBuffer->CastToDX12()->GetRaw()->SetGraphicsRootDescriptorTable(2, descriptorTexture.gpuHandle);
-		cCmdBuffer->CastToDX12()->GetRaw()->SetGraphicsRootDescriptorTable(3, descriptorSampler.gpuHandle);
+		cCmdBuffer->BindBindingGroup(&pipeline, uniformDescriptor, 1);
+
+		cCmdBuffer->BindBindingGroup(&pipeline, descriptor, 2);
 
 		cCmdBuffer->DrawIndexed(static_cast<uint32_t>(indices.size()));
 
@@ -701,7 +777,7 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 		cCmdBuffer->Close();
 
-		submitCmdBuffers[0] = { cCmdBuffer };
+		ICommandBuffer* submitCmdBuffers[] = { cCmdBuffer };
 		graphicsQueue.SubmitCommandBuffer(submitCmdBuffers, swapChain.GetWaitPoints(frameIndex), swapChain.GetSignalPoints(frameIndex));
 
 		swapChain.Present(&device, &graphicsQueue, frameIndex);
