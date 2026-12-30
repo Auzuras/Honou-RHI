@@ -2,8 +2,8 @@
 
 #include <VKRHI/VKInstance.h>
 #include <VKRHI/VKDevice.h>
-#include <VKRHI/VKImage.h>
-#include <VKRHI/VKImageView.h>
+#include <VKRHI/Resources/VKImage.h>
+#include <VKRHI/Resources/VKImageView.h>
 #include <VKRHI/VKQueue.h>
 #include <VKRHI/VKFence.h>
 

@@ -1,9 +1,9 @@
 #include <DX12RHI/DX12Device.h>
 #include <DX12RHI/DX12Instance.h>
 
-#include <DX12RHI/DX12Image.h>
-#include <DX12RHI/DX12Sampler.h>
-#include <DX12RHI/DX12Buffer.h>
+#include <DX12RHI/Resources/DX12Image.h>
+#include <DX12RHI/Resources/DX12Sampler.h>
+#include <DX12RHI/Resources/DX12Buffer.h>
 
 #include <dxgi1_6.h>
 #include <iostream>

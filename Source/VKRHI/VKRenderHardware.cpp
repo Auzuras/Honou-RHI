@@ -7,12 +7,12 @@
 #include <VKRHI/VKPipeline.h>
 #include <VKRHI/VKShaderModule.h>
 
-#include <VKRHI/VKCommandAllocator.h>
-#include <VKRHI/VKDescriptorAllocator.h>
+#include <VKRHI/Allocators/VKCommandAllocator.h>
+#include <VKRHI/Allocators/VKDescriptorAllocator.h>
 
-#include <VKRHI/VKImage.h>
-#include <VKRHI/VKBuffer.h>
-#include <VKRHI/VKSampler.h>
+#include <VKRHI/Resources/VKImage.h>
+#include <VKRHI/Resources/VKBuffer.h>
+#include <VKRHI/Resources/VKSampler.h>
 
 void VKRenderHardware::Initialize(RenderHardware _renderHardware)
 {

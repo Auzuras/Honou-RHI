@@ -2,7 +2,7 @@
 
 #include <DX12RHI/DX12Instance.h>
 #include <DX12RHI/DX12Device.h>
-#include <DX12RHI/DX12Image.h>
+#include <DX12RHI/Resources/DX12Image.h>
 #include <DX12RHI/DX12Queue.h>
 #include <DX12RHI/DX12Fence.h>
 
@@ -62,7 +62,13 @@ void DX12SwapChain::CreateSwapChain(IInstance* _instance, IDevice* _device, cons
 }
 
 void DX12SwapChain::RecreateSwapChain(IDevice* _device, const Description& _description)
-{}
+{
+	DestroySwapChainImages(_device);
+
+	m_SwapChain->ResizeBuffers(ISwapChain::MAX_FRAMES_IN_FLIGHT, _description.width, _description.height, DXGI_FORMAT_R8G8B8A8_UNORM, 0);
+
+	CreateSwapChainImages(_device, _description.width, _description.height);
+}
 
 void DX12SwapChain::DestroySwapChain(IInstance* _instance, IDevice* _device)
 {}
@@ -130,10 +136,20 @@ void DX12SwapChain::CreateSwapChainImages(IDevice* _device, uint32_t _width, uin
 			p_SwapChainImages.push_back(image);
 		}
 	}
+
+	p_SwapChainImagesCount = p_SwapChainImages.size();
 }
 
 void DX12SwapChain::DestroySwapChainImages(IDevice* _device)
-{}
+{
+	for (size_t i = 0; i < p_SwapChainImagesCount; ++i)
+	{
+		p_SwapChainImages[i]->CastToDX12()->DestroySwapChainImage(_device);
+		delete p_SwapChainImages[i];
+	}
+
+	p_SwapChainImages.clear();
+}
 
 void DX12SwapChain::CreateSwapChainSyncObjects(IDevice* _device)
 {

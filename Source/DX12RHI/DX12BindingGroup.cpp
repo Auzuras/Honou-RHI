@@ -1,10 +1,11 @@
 #include <DX12RHI/DX12BindingGroup.h>
 
+#include <DX12RHI/Allocators/DX12DescriptorAllocator.h>
+
 #include <DX12RHI/DX12Device.h>
-#include <DX12RHI/DX12DescriptorAllocator.h>
-#include <DX12RHI/DX12ImageView.h>
-#include <DX12RHI/DX12BufferView.h>
-#include <DX12RHI/DX12Sampler.h>
+#include <DX12RHI/Resources/DX12ImageView.h>
+#include <DX12RHI/Resources/DX12BufferView.h>
+#include <DX12RHI/Resources/DX12Sampler.h>
 
 void DX12BindingGroup::Update(IDevice* _device, IBufferView* _bufferView, uint32_t _binding, bool _storage) const
 {

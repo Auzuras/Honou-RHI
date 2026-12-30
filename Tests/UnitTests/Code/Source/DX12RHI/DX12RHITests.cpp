@@ -6,16 +6,16 @@
 #include <DX12RHI/DX12Device.h>
 #include <DX12RHI/DX12SwapChain.h>
 #include <DX12RHI/DX12Pipeline.h>
-#include <DX12RHI/DX12CommandAllocator.h>
+#include <DX12RHI/Allocators/DX12CommandAllocator.h>
 #include <DX12RHI/DX12CommandBuffer.h>
-#include <DX12RHI/DX12Image.h>
-#include <DX12RHI/DX12ImageView.h>
-#include <DX12RHI/DX12Buffer.h>
-#include <DX12RHI/DX12BufferView.h>
-#include <DX12RHI/Dx12Sampler.h>
+#include <DX12RHI/Resources/DX12Image.h>
+#include <DX12RHI/Resources/DX12ImageView.h>
+#include <DX12RHI/Resources/DX12Buffer.h>
+#include <DX12RHI/Resources/DX12BufferView.h>
+#include <DX12RHI/Resources/Dx12Sampler.h>
 #include <DX12RHI/DX12ShaderModule.h>
 #include <DX12RHI/DX12Queue.h>
-#include <DX12RHI/DX12DescriptorAllocator.h>
+#include <DX12RHI/Allocators/DX12DescriptorAllocator.h>
 #include <DX12RHI/DX12BindingGroup.h>
 
 class DX12RHITest : public testing::Test {};
@@ -800,18 +800,33 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 		{
 			windowResized = false;
 
-			device.WaitIdle();
+			graphicsQueue.WaitIdle();
+
 			scDesc = {
 				.width = window.GetWidth(),
 				.height = window.GetHeight()
 			};
+
 			swapChain.RecreateSwapChain(&device, scDesc);
+
+			{
+				D3D12_CPU_DESCRIPTOR_HANDLE rtvHandle = scRTVHeap->GetCPUDescriptorHandleForHeapStart();
+
+				for (uint32_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
+				{
+					device.GetRaw()->CreateRenderTargetView(swapChain.GetImage(i)->CastToDX12()->GetRaw(), nullptr, rtvHandle);
+					rtvHandle.ptr += rtvOffset;
+				}
+			}
+
 			depthBuffer.DestroyImage(&device);
 
 			depth.width = window.GetWidth();
 			depth.height = window.GetHeight();
 
 			depthBuffer.CreateImage(&device, depth);
+
+			device.GetRaw()->CreateDepthStencilView(depthBuffer.GetRaw(), nullptr, sdepthRTVHeap->GetCPUDescriptorHandleForHeapStart());
 		}
 	}
 }

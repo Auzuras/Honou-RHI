@@ -6,18 +6,17 @@
 #include <VKRHI/VKDevice.h>
 #include <VKRHI/VKSwapChain.h>
 #include <VKRHI/VKPipeline.h>
-#include <VKRHI/VKPipelineLayout.h>
-#include <VKRHI/VKCommandAllocator.h>
+#include <VKRHI/Allocators/VKCommandAllocator.h>
 #include <VKRHI/VKCommandBuffer.h>
-#include <VKRHI/VKDescriptorAllocator.h>
+#include <VKRHI/Allocators/VKDescriptorAllocator.h>
 #include <VKRHI/VKBindingGroup.h>
-#include <VKRHI/VKImage.h>
-#include <VKRHI/VKImageView.h>
-#include <VKRHI/VKBuffer.h>
-#include <VKRHI/VKBufferView.h>
+#include <VKRHI/Resources/VKImage.h>
+#include <VKRHI/Resources/VKImageView.h>
+#include <VKRHI/Resources/VKBuffer.h>
+#include <VKRHI/Resources/VKBufferView.h>
+#include <VKRHI/Resources/VKSampler.h>
 #include <VKRHI/VKShaderModule.h>
 #include <VKRHI/VKQueue.h>
-#include <VKRHI/VKSampler.h>
 #include <VKRHI/VKFence.h>
 
 #include <vulkan/vulkan.h>
@@ -728,11 +727,13 @@ TEST(VKRHITest, GraphicsRenderLoop)
 			};
 			swapChain.RecreateSwapChain(&device, scDesc);
 			depthBuffer.DestroyImage(&device);
+			dsv.DestroyImageView(&device);
 
 			depth.width = window.GetWidth();
 			depth.height = window.GetHeight();
 
 			depthBuffer.CreateImage(&device, depth);
+			dsv.CreateImageView(&device, &depthBuffer);
 		}
 	}
 

@@ -1,11 +1,12 @@
 #include <DX12RHI/DX12CommandBuffer.h>
 
+#include <DX12RHI/Allocators/DX12CommandAllocator.h>
+
 #include <DX12RHI/DX12Instance.h>
 #include <DX12RHI/DX12Device.h>
-#include <DX12RHI/DX12CommandAllocator.h>
-#include <DX12RHI/DX12Buffer.h>
-#include <DX12RHI/DX12Image.h>
-#include <DX12RHI/DX12ImageView.h>
+#include <DX12RHI/Resources/DX12Buffer.h>
+#include <DX12RHI/Resources/DX12Image.h>
+#include <DX12RHI/Resources/DX12ImageView.h>
 #include <DX12RHI/DX12Pipeline.h>
 #include <DX12RHI/DX12BindingGroup.h>
 

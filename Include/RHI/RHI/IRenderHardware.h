@@ -8,12 +8,12 @@
 #include <RHI/IPipeline.h>
 #include <RHI/IShaderModule.h>
 
-#include <RHI/ICommandAllocator.h>
-#include <RHI/IDescriptorAllocator.h>
+#include <RHI/Allocators/ICommandAllocator.h>
+#include <RHI/Allocators/IDescriptorAllocator.h>
 
-#include <RHI/IImage.h>
-#include <RHI/IBuffer.h>
-#include <RHI/ISampler.h>
+#include <RHI/Resources/IImage.h>
+#include <RHI/Resources/IBuffer.h>
+#include <RHI/Resources/ISampler.h>
 
 #include <cstdint>
 

@@ -1,11 +1,11 @@
 #include <VKRHI/VKBindingGroup.h>
 
 #include <VKRHI/VKDevice.h>
-#include <VKRHI/VKBuffer.h>
-#include <VKRHI/VKBufferView.h>
-#include <VKRHI/VKImage.h>
-#include <VKRHI/VKImageView.h>
-#include <VKRHI/VKSampler.h>
+#include <VKRHI/Resources/VKBuffer.h>
+#include <VKRHI/Resources/VKBufferView.h>
+#include <VKRHI/Resources/VKImage.h>
+#include <VKRHI/Resources/VKImageView.h>
+#include <VKRHI/Resources/VKSampler.h>
 
 void VKBindingGroup::Update(IDevice* _device, IBufferView* _bufferView, uint32_t _binding, bool _storage) const
 {

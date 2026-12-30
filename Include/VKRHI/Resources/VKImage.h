@@ -1,0 +1,57 @@
+#ifndef HONOU_RHI_VKIMAGE_H
+#define HONOU_RHI_VKIMAGE_H
+
+#include <RHI/Resources/IImage.h>
+
+#include <vulkan/vulkan.h>
+
+class VKImage : public IImage
+{
+public:
+	~VKImage() override final = default;
+
+	void CreateImage(IDevice* _device, const Description& _description) override final;
+	void DestroyImage(IDevice* _device) override final;
+
+	void SetName(IDevice* _device, const char* _name) override final;
+
+	void CreateSwapChainImage(IDevice* _device, VkImage _image, const Description& _description);
+	void DestroySwapChainImage(IDevice* _device);
+
+	virtual VKImage* CastToVK() override final { return this; }
+	virtual DX12Image* CastToDX12() override final { return nullptr; }
+	virtual OGLImage* CastToOGL() override final { return nullptr; }
+
+	VkImage GetRaw() const { return m_Image; }
+
+protected:
+
+	static VkImage CreateImage(VkDevice _device, const Description& _description);
+	static VkDeviceMemory AllocateImage(VkDevice _device, VkPhysicalDevice _physicalDevice, VkImage _image);
+
+private:
+
+	VkImage m_Image = VK_NULL_HANDLE;
+	VkDeviceMemory m_ImageMemory = VK_NULL_HANDLE;
+};
+
+static inline VkFormat MapToVkFormat(const IImage::Format _format)
+{
+	// TEMP WILL MOVE IN AN OTHER FILE
+	switch (_format)
+	{
+	default:
+	case IImage::Format::HONOU_FORMAT_UNDEFINED:			return VK_FORMAT_UNDEFINED;
+	case IImage::Format::HONOU_FORMAT_R8G8B8A8_UNORM:		return VK_FORMAT_R8G8B8A8_UNORM;
+	case IImage::Format::HONOU_FORMAT_B8G8R8A8_UNORM:		return VK_FORMAT_B8G8R8A8_UNORM;
+	case IImage::Format::HONOU_FORMAT_R8G8B8A8_SRGB:		return VK_FORMAT_R8G8B8A8_SRGB;
+	case IImage::Format::HONOU_FORMAT_B8G8R8A8_SRGB:		return VK_FORMAT_B8G8R8A8_SRGB;
+	case IImage::Format::HONOU_FORMAT_R16G16B16A16_FLOAT:	return VK_FORMAT_R16G16B16A16_SFLOAT;
+	case IImage::Format::HONOU_FORMAT_R32G32B32A32_FLOAT:	return VK_FORMAT_R32G32B32A32_SFLOAT;
+	case IImage::Format::HOUNOU_FORMAT_D32_FLOAT:			return VK_FORMAT_D32_SFLOAT;
+	case IImage::Format::HOUNOU_FORMAT_D32_FLOAT_S8_UINT:	return VK_FORMAT_D32_SFLOAT_S8_UINT;
+	case IImage::Format::HOUNOU_FORMAT_D24_UNORM_S8_UINT:	return VK_FORMAT_D24_UNORM_S8_UINT;
+	}
+}
+
+#endif //HONOU_RHI_VKIMAGE_H
