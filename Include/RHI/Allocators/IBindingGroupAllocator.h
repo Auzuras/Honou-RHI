@@ -21,7 +21,7 @@ public:
 	virtual void CreateBindingGroupAllocator(IDevice* _device) = 0;
 	virtual void DestroyBindingGroupAllocator(IDevice* _device) = 0;
 
-	virtual IBindingGroup* AllocateBindingGroup(IDevice* _device, IPipeline* _pipeline, uint32_t _set) = 0;
+	virtual bool AllocateBindingGroup(IDevice* _device, IBindingGroup* _group, IPipeline* _pipeline, uint32_t _set) = 0;
 	virtual void FreeBindingGroup(IDevice* _device, IBindingGroup* _group) = 0;
 
 	virtual VKBindingGroupAllocator* CastToVK() { return nullptr; }

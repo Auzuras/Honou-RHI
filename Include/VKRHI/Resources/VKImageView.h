@@ -11,7 +11,7 @@ public:
 
 	~VKImageView() = default;
 
-	void CreateImageView(IDevice* _device, IImage* _image) override final;
+	void CreateImageView(IDevice* _device, IImage* _image, Type _type) override final;
 	void DestroyImageView(IDevice* _device) override final;
 
 	VKImageView* CastToVK() override final { return this; }

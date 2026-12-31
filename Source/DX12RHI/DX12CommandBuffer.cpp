@@ -8,6 +8,7 @@
 #include <DX12RHI/Resources/DX12Image.h>
 #include <DX12RHI/Resources/DX12ImageView.h>
 #include <DX12RHI/DX12Pipeline.h>
+#include <DX12RHI/Allocators/DX12BindingGroupAllocator.h>
 #include <DX12RHI/DX12BindingGroup.h>
 
 D3D12_RESOURCE_STATES ToDX12Layout(ICommandBuffer::Layout _layout)
@@ -67,6 +68,18 @@ void DX12CommandBuffer::BindPipeline(IPipeline* _pipeline) const
 	m_CommandBuffer->SetPipelineState(pipeline);
 	m_CommandBuffer->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
 	m_CommandBuffer->SetGraphicsRootSignature(_pipeline->CastToDX12()->GetLayout());
+}
+
+void DX12CommandBuffer::BindGlobalResources(IDevice* _device) const
+{
+	DX12BindingGroupAllocator* bgAlloc = _device->CastToDX12()->GetBindingGroupDefaultAllocator()->CastToDX12();
+	
+	ID3D12DescriptorHeap* heaps[] = {
+		bgAlloc->GetResourcesHeap(),
+		bgAlloc->GetSamplersHeap()
+	};
+
+	m_CommandBuffer->SetDescriptorHeaps(_countof(heaps), heaps);
 }
 
 void DX12CommandBuffer::SetViewport(float _width, float _height) const

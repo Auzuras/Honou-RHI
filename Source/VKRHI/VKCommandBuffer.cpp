@@ -154,6 +154,11 @@ void VKCommandBuffer::EndRendering() const
 	vkCmdEndRendering(m_CommandBuffer);
 }
 
+void VKCommandBuffer::BindGlobalResources(IDevice* _device) const
+{
+	_device;
+}
+
 void VKCommandBuffer::BindPipeline(IPipeline* _pipeline) const
 {
 	VkPipeline pipeline = _pipeline->CastToVK()->GetRaw();

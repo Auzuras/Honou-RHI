@@ -15,9 +15,7 @@
 #include <DX12RHI/Resources/Dx12Sampler.h>
 #include <DX12RHI/DX12ShaderModule.h>
 #include <DX12RHI/DX12Queue.h>
-#include <DX12RHI/Allocators/DX12BindingGroupAllocator.h>
 #include <DX12RHI/DX12BindingGroup.h>
-#include <DX12RHI/Allocators/DX12ResourceAllocator.h>
 
 class DX12RHITest : public testing::Test {};
 
@@ -447,29 +445,14 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 	depthBuffer.CreateImage(&device, depth);
 
-	DX12ResourceAllocator RTVAllocator;
-
-	const DX12ResourceAllocator::Description rtvAllocDesc{
-		.allocatorType = DX12ResourceAllocator::Type::HOUNOU_VIEW_ALLOCATOR_TYPE_RTV,
-		.maxAllocations = 10
-	};
-
-	RTVAllocator.CreateResourceAllocator(&device, rtvAllocDesc);
-
-	std::vector<IImageView*> scViews(ISwapChain::MAX_FRAMES_IN_FLIGHT);
+	std::vector<DX12ImageView> scViews(ISwapChain::MAX_FRAMES_IN_FLIGHT);
 	for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
 	{
-		scViews[i] = RTVAllocator.AllocateImageView(&device, swapChain.GetImage(i), IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_RTV);
+		scViews[i].CreateImageView(&device, swapChain.GetImage(i), IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_RTV);
 	}
-	const DX12ResourceAllocator::Description dsvAllocDesc{
-		.allocatorType = DX12ResourceAllocator::Type::HOUNOU_VIEW_ALLOCATOR_TYPE_DSV,
-		.maxAllocations = 10
-	};
 
-	DX12ResourceAllocator DSVAllocator;
-	DSVAllocator.CreateResourceAllocator(&device, dsvAllocDesc);
-
-	IImageView* dsv = DSVAllocator.AllocateImageView(&device, &depthBuffer, IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_DSV);
+	DX12ImageView dsv;
+	dsv.CreateImageView(&device, &depthBuffer, IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_DSV);
 
 	DX12ShaderModule vertSM;
 	vertSM.CreateShaderModule(&device, IShaderModule::GetShaderData("Assets/Shaders/Unlit/DX12/Unlit_VERT.cso"));
@@ -583,10 +566,10 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 	LoadAndUploadTextureDX12(&device, &graphicsQueue, cmdBuffers[ISwapChain::MAX_FRAMES_IN_FLIGHT], &emissiveTexture, "Assets/Textures/DamagedHelmet/Default_emissive.jpg");
 
 	DX12ImageView albedoView;
-	albedoView.CreateImageView(&device, &albedoTexture);
+	albedoView.CreateImageView(&device, &albedoTexture, IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_SRV);
 
 	DX12ImageView emissiveView;
-	emissiveView.CreateImageView(&device, &emissiveTexture);
+	emissiveView.CreateImageView(&device, &emissiveTexture, IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_SRV);
 
 	DX12Sampler sampler;
 	sampler.CreateSampler(&device, {});
@@ -614,18 +597,17 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 	uniformBuffer.SetName(&device, "Camera UBO");
 
 	DX12BufferView UBOView;
-	UBOView.CreateBufferView(&device, &uniformBuffer);
+	UBOView.CreateBufferView(&device, &uniformBuffer, IBufferView::Type::HOUNOU_IMAGE_VIEW_TYPE_CBV);
 
-	DX12BindingGroupAllocator descriptorAllocator{};
-	descriptorAllocator.CreateBindingGroupAllocator(&device);
+	DX12BindingGroup uniformDescriptor;
+	uniformDescriptor.CreateBindingGroup(&device, &pipeline, 1);
+	uniformDescriptor.Update(&device, &UBOView, 0);
 
-	IBindingGroup* uniformDescriptor = descriptorAllocator.AllocateBindingGroup(&device, &pipeline, 1);
-	uniformDescriptor->Update(&device, &UBOView, 0);
-
-	IBindingGroup* descriptor = descriptorAllocator.AllocateBindingGroup(&device, &pipeline, 2);
-	descriptor->Update(&device, &albedoView, 0);
-	descriptor->Update(&device, &emissiveView, 1);
-	descriptor->Update(&device, &sampler, 2);
+	DX12BindingGroup descriptor;
+	descriptor.CreateBindingGroup(&device, &pipeline, 2);
+	descriptor.Update(&device, &albedoView, 0);
+	descriptor.Update(&device, &emissiveView, 1);
+	descriptor.Update(&device, &sampler, 2);
 
 	uint32_t frameIndex = 0;
 
@@ -643,6 +625,8 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 		ICommandBuffer* cCmdBuffer = cmdBuffers[imageIndex];
 
 		cCmdBuffer->Open();
+
+		cCmdBuffer->BindGlobalResources(&device);
 
 		cCmdBuffer->AddLabel("Render Frame", { 0.0, 1.0, 0.0, 1.0 });
 
@@ -682,7 +666,7 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 		cCmdBuffer->AddLabel("Pipeline", { 0.0, 0.0, 1.0, 1.0 });
 
-		cCmdBuffer->BeginRendering(scViews[imageIndex], dsv, window.GetWidth(), window.GetHeight());
+		cCmdBuffer->BeginRendering(&scViews[imageIndex], &dsv, window.GetWidth(), window.GetHeight());
 
 		cCmdBuffer->SetViewport(window.GetWidth(), window.GetHeight());
 
@@ -714,9 +698,9 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 		cCmdBuffer->BindConstants(&pipeline, 0, sizeof(constants), &constants);
 
-		cCmdBuffer->BindBindingGroup(&pipeline, uniformDescriptor, 1);
+		cCmdBuffer->BindBindingGroup(&pipeline, &uniformDescriptor, 1);
 
-		cCmdBuffer->BindBindingGroup(&pipeline, descriptor, 2);
+		cCmdBuffer->BindBindingGroup(&pipeline, &descriptor, 2);
 
 		cCmdBuffer->DrawIndexed(static_cast<uint32_t>(indices.size()));
 
@@ -784,17 +768,17 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 			for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
 			{
-				RTVAllocator.FreeImageView(&device, scViews[i]);
+				scViews[i].DestroyImageView(&device);
 			}
 
 			swapChain.RecreateSwapChain(&device, scDesc);
 
 			for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
 			{
-				scViews[i] = RTVAllocator.AllocateImageView(&device, swapChain.GetImage(i), IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_RTV);
+				scViews[i].CreateImageView(&device, swapChain.GetImage(i), IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_RTV);
 			}
 
-			DSVAllocator.FreeImageView(&device, dsv);
+			dsv.DestroyImageView(&device);
 				
 			depthBuffer.DestroyImage(&device);
 
@@ -803,21 +787,21 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 			depthBuffer.CreateImage(&device, depth);
 
-			dsv = DSVAllocator.AllocateImageView(&device, &depthBuffer, IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_DSV);
+			dsv.CreateImageView(&device, &depthBuffer, IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_DSV);
 		}
 	}
 
 	graphicsQueue.WaitIdle();
 
-	descriptorAllocator.FreeBindingGroup(&device, descriptor);
-	descriptorAllocator.FreeBindingGroup(&device, uniformDescriptor);
+	descriptor.DestroyBindingGroup(&device);
+	uniformDescriptor.DestroyBindingGroup(&device);
 
 	for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
 	{
-		RTVAllocator.FreeImageView(&device, scViews[i]);
+		scViews[i].DestroyImageView(&device);
 	}
 
-	DSVAllocator.FreeImageView(&device, dsv);
+	dsv.DestroyImageView(&device);
 
 	for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
 	{

@@ -21,7 +21,7 @@ public:
 
 	enum class Type : uint8_t
 	{
-		HOUNOU_VIEW_ALLOCATOR_CBV_SRV_UAV = 0,
+		HOUNOU_VIEW_ALLOCATOR_TYPE_CBV_SRV_UAV = 0,
 		HOUNOU_VIEW_ALLOCATOR_TYPE_SAMPLER = 1,
 		HOUNOU_VIEW_ALLOCATOR_TYPE_RTV = 2,
 		HOUNOU_VIEW_ALLOCATOR_TYPE_DSV = 3
@@ -29,7 +29,7 @@ public:
 
 	struct Description
 	{
-		Type allocatorType = Type::HOUNOU_VIEW_ALLOCATOR_CBV_SRV_UAV;
+		Type allocatorType = Type::HOUNOU_VIEW_ALLOCATOR_TYPE_CBV_SRV_UAV;
 		uint64_t maxAllocations = 100u;
 	};
 
@@ -38,9 +38,9 @@ public:
 	virtual void CreateResourceAllocator(IDevice* _device, const Description& _description) = 0;
 	virtual void DestroyResourceAllocator(IDevice* _device) = 0;
 
-	virtual IImageView* AllocateImageView(IDevice* _device, IImage* _image, IImageView::Type _viewType) = 0;
-	virtual IBufferView* AllocateBufferView(IDevice* _device, IBuffer* _buffer, IBufferView::Type _viewType) = 0;
-	virtual ISampler* AllocateSampler(IDevice* _device) = 0;
+	virtual bool AllocateImageView(IDevice* _device, IImage* _image, IImageView* _view) = 0;
+	virtual bool AllocateBufferView(IDevice* _device, IBuffer* _buffer, IBufferView* _view) = 0;
+	virtual bool AllocateSampler(IDevice* _device, ISampler* _sampler) = 0;
 
 	virtual void FreeImageView(IDevice* _device, IImageView* _view) = 0;
 	virtual void FreeBufferView(IDevice* _device, IBufferView* _view) = 0;
@@ -52,7 +52,7 @@ public:
 
 protected:
 
-	Type p_AllocatorType = Type::HOUNOU_VIEW_ALLOCATOR_CBV_SRV_UAV;
+	Type p_AllocatorType = Type::HOUNOU_VIEW_ALLOCATOR_TYPE_CBV_SRV_UAV;
 };
 
 #endif //HONOU_RHI_RESOURCEALLOCATOR_H

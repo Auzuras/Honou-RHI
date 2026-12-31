@@ -24,10 +24,11 @@ public:
 
 	virtual ~IImageView() = default;
 
-	virtual void CreateImageView(IDevice* _device, IImage* _image)
+	virtual void CreateImageView(IDevice* _device, IImage* _image, Type _type)
 	{
 		_device;
 		p_ImageReference = _image;
+		p_ViewType = _type;
 	}
 
 	virtual void DestroyImageView(IDevice* _device)
@@ -41,10 +42,12 @@ public:
 	virtual OGLImageView* CastToOGL() = 0;
 
 	IImage* GetImage() const { return p_ImageReference; }
+	Type GetViewType() const { return p_ViewType; }
 
 protected:
 
 	IImage* p_ImageReference = nullptr;
+	Type p_ViewType = Type::HOUNOU_IMAGE_VIEW_TYPE_SRV;
 };
 
 #endif //HONOU_RHI_IIMAGEVIEW_H

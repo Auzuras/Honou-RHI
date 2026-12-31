@@ -5,6 +5,9 @@
 #include <DX12RHI/Resources/DX12Sampler.h>
 #include <DX12RHI/Resources/DX12Buffer.h>
 
+#include <DX12RHI/Allocators/DX12BindingGroupAllocator.h>
+#include <DX12RHI/Allocators/DX12ResourceAllocator.h>
+
 #include <dxgi1_6.h>
 #include <iostream>
 
@@ -38,6 +41,43 @@ void DX12Device::CreateDevice(IInstance* _instance)
 		infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_ERROR, true);
 		infoQueue->SetBreakOnSeverity(D3D12_MESSAGE_SEVERITY_WARNING, true);
 	}
+
+	p_BindingGroupDefaultAllocator = new DX12BindingGroupAllocator();
+
+	p_BindingGroupDefaultAllocator->CreateBindingGroupAllocator(this);
+
+
+	p_RTVDefaultAllocator = new DX12ResourceAllocator();
+	IResourceAllocator::Description rtvDesc{
+		.allocatorType = IResourceAllocator::Type::HOUNOU_VIEW_ALLOCATOR_TYPE_RTV,
+		.maxAllocations = 100
+	};
+
+	p_RTVDefaultAllocator->CreateResourceAllocator(this, rtvDesc);
+
+	p_DSVDefaultAllocator = new DX12ResourceAllocator();
+	IResourceAllocator::Description dsvDesc{
+		.allocatorType = IResourceAllocator::Type::HOUNOU_VIEW_ALLOCATOR_TYPE_DSV,
+		.maxAllocations = 100
+	};
+
+	p_DSVDefaultAllocator->CreateResourceAllocator(this, dsvDesc);
+	
+	p_ResourceDefaultAllocator = new DX12ResourceAllocator();
+	IResourceAllocator::Description resourceDesc{
+		.allocatorType = IResourceAllocator::Type::HOUNOU_VIEW_ALLOCATOR_TYPE_CBV_SRV_UAV,
+		.maxAllocations = 100
+	};
+
+	p_ResourceDefaultAllocator->CreateResourceAllocator(this, resourceDesc);
+
+	p_SamplerDefaultAllocator = new DX12ResourceAllocator();
+	IResourceAllocator::Description samplerDesc{
+		.allocatorType = IResourceAllocator::Type::HOUNOU_VIEW_ALLOCATOR_TYPE_SAMPLER,
+		.maxAllocations = 100
+	};
+
+	p_SamplerDefaultAllocator->CreateResourceAllocator(this, samplerDesc);
 }
 
 void DX12Device::DestroyDevice()

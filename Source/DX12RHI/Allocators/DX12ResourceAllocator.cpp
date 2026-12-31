@@ -12,7 +12,7 @@ D3D12_DESCRIPTOR_HEAP_TYPE MapHeapTypeToDX12(IResourceAllocator::Type _heapType)
 {
 	switch (_heapType)
 	{
-	case IResourceAllocator::Type::HOUNOU_VIEW_ALLOCATOR_CBV_SRV_UAV:	return D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
+	case IResourceAllocator::Type::HOUNOU_VIEW_ALLOCATOR_TYPE_CBV_SRV_UAV:	return D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV;
 	case IResourceAllocator::Type::HOUNOU_VIEW_ALLOCATOR_TYPE_SAMPLER:	return D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER;
 	case IResourceAllocator::Type::HOUNOU_VIEW_ALLOCATOR_TYPE_RTV:		return D3D12_DESCRIPTOR_HEAP_TYPE_RTV;
 	case IResourceAllocator::Type::HOUNOU_VIEW_ALLOCATOR_TYPE_DSV:		return D3D12_DESCRIPTOR_HEAP_TYPE_DSV;
@@ -35,6 +35,8 @@ void DX12ResourceAllocator::CreateResourceAllocator(IDevice* _device, const Desc
 
 	device->CreateDescriptorHeap(&descriptorHeapDesc, IID_PPV_ARGS(&p_ViewHeap));
 
+	p_ViewHeap->SetName(L"Non Shader Visible Heap");
+
 	p_ViewStride = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 }
 
@@ -44,7 +46,7 @@ void DX12ResourceAllocator::DestroyResourceAllocator(IDevice* _device)
 	p_FreeSlots.clear();
 }
 
-IImageView* DX12ResourceAllocator::AllocateImageView(IDevice* _device, IImage* _image, IImageView::Type _viewType)
+bool DX12ResourceAllocator::AllocateImageView(IDevice* _device, IImage* _image, IImageView* _view)
 {
 	ID3D12Device* const device = _device->CastToDX12()->GetRaw();
 	ID3D12Resource* const image = _image->CastToDX12()->GetRaw();
@@ -52,7 +54,7 @@ IImageView* DX12ResourceAllocator::AllocateImageView(IDevice* _device, IImage* _
 
 	const D3D12_CPU_DESCRIPTOR_HANDLE imageViewHandle = AllocateView();
 
-	switch (_viewType)
+	switch (_view->GetViewType())
 	{
 	case IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_SRV:
 	{
@@ -63,7 +65,7 @@ IImageView* DX12ResourceAllocator::AllocateImageView(IDevice* _device, IImage* _
 			.ViewDimension				= D3D12_SRV_DIMENSION_TEXTURE2D,
 			.Shader4ComponentMapping	= D3D12_DEFAULT_SHADER_4_COMPONENT_MAPPING,
 			.Texture2D{ 
-				.MipLevels				= 0
+				.MipLevels				= 1
 			}
 		};
 
@@ -124,19 +126,19 @@ IImageView* DX12ResourceAllocator::AllocateImageView(IDevice* _device, IImage* _
 	}
 	}
 
-	DX12ImageView* imageView = new DX12ImageView();
-	imageView->m_ImageViewHandle = imageViewHandle;
-	return imageView;
+	_view->CastToDX12()->m_ImageViewHandle = imageViewHandle;
+
+	return true;
 }
 
-IBufferView* DX12ResourceAllocator::AllocateBufferView(IDevice* _device, IBuffer* _buffer, IBufferView::Type _viewType)
+bool DX12ResourceAllocator::AllocateBufferView(IDevice* _device, IBuffer* _buffer, IBufferView* _view)
 {
 	ID3D12Device* const device = _device->CastToDX12()->GetRaw();
 	ID3D12Resource* const buffer = _buffer->CastToDX12()->GetRaw();
 
 	const D3D12_CPU_DESCRIPTOR_HANDLE bufferViewHandle = AllocateView();
 
-	switch (_viewType)
+	switch (_view->GetViewType())
 	{
 	case IBufferView::Type::HOUNOU_IMAGE_VIEW_TYPE_CBV:
 	{
@@ -193,12 +195,12 @@ IBufferView* DX12ResourceAllocator::AllocateBufferView(IDevice* _device, IBuffer
 	}
 	}
 
-	DX12BufferView* bufferView = new DX12BufferView();
-	bufferView->m_BufferViewHandle = bufferViewHandle;
-	return bufferView;
+	_view->CastToDX12()->m_BufferViewHandle = bufferViewHandle;
+
+	return true;
 }
 
-ISampler* DX12ResourceAllocator::AllocateSampler(IDevice* _device)
+bool DX12ResourceAllocator::AllocateSampler(IDevice* _device, ISampler* _sampler)
 {
 	ID3D12Device* const device = _device->CastToDX12()->GetRaw();
 
@@ -219,27 +221,24 @@ ISampler* DX12ResourceAllocator::AllocateSampler(IDevice* _device)
 
 	device->CreateSampler(&samplerDesc, samplerViewHandle);
 
-	DX12Sampler* sampler = new DX12Sampler();
-	sampler->m_SamplerHandle = samplerViewHandle;
-	return sampler;
+	_sampler->CastToDX12()->m_SamplerHandle = samplerViewHandle;
+
+	return true;
 }
 
 void DX12ResourceAllocator::FreeImageView(IDevice* _device, IImageView* _view)
 {
 	FreeView(_view->CastToDX12()->GetRaw());
-	delete _view;
 }
 
 void DX12ResourceAllocator::FreeBufferView(IDevice* _device, IBufferView* _view)
 {
 	FreeView(_view->CastToDX12()->GetRaw());
-	delete _view;
 }
 
 void DX12ResourceAllocator::FreeSampler(IDevice* _device, ISampler* _view)
 {
 	FreeView(_view->CastToDX12()->GetRaw());
-	delete _view;
 }
 
 D3D12_CPU_DESCRIPTOR_HANDLE DX12ResourceAllocator::AllocateView()

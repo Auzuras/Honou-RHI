@@ -25,6 +25,8 @@ public:
 
 	void BeginRendering(IImageView* _renderTarget, IImageView* _depthTarget, uint32_t _width, uint32_t _height) const override final;
 	void EndRendering() const override final;
+	
+	void BindGlobalResources(IDevice* _device) const override final;
 
 	void BindPipeline(IPipeline* _pipeline) const override final;
 

@@ -167,7 +167,7 @@ void VKSwapChain::CreateSwapChainImages(IDevice* _device, uint32_t _width, uint3
         p_SwapChainImages.emplace_back(image);
 
         VKImageView* scRTV = new VKImageView();
-        scRTV->CreateImageView(_device, image);
+        scRTV->CreateImageView(_device, image, IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_RTV);
         p_SwapChainImageViews.emplace_back(scRTV);
     }
 }

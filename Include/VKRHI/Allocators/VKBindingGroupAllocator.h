@@ -14,7 +14,7 @@ public:
 	void DestroyBindingGroupAllocator(IDevice* _device) override final;
 
 
-	IBindingGroup* AllocateBindingGroup(IDevice* _device, IPipeline* _pipeline, uint32_t _set) override final;
+	bool AllocateBindingGroup(IDevice* _device, IBindingGroup* _group, IPipeline* _pipeline, uint32_t _set) override final;
 	void FreeBindingGroup(IDevice* _device, IBindingGroup* _group) override final;
 
 	VKBindingGroupAllocator* CastToVK() { return this; }

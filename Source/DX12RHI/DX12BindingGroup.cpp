@@ -7,6 +7,16 @@
 #include <DX12RHI/Resources/DX12BufferView.h>
 #include <DX12RHI/Resources/DX12Sampler.h>
 
+void DX12BindingGroup::CreateBindingGroup(IDevice* _device, IPipeline* _pipeline, uint32_t _set)
+{
+	_device->GetBindingGroupDefaultAllocator()->AllocateBindingGroup(_device, this, _pipeline, _set);
+}
+
+void DX12BindingGroup::DestroyBindingGroup(IDevice* _device)
+{
+	_device->GetBindingGroupDefaultAllocator()->FreeBindingGroup(_device, this);
+}
+
 void DX12BindingGroup::Update(IDevice* _device, IBufferView* _bufferView, uint32_t _binding, bool _storage) const
 {
 	ID3D12Device* const device = _device->CastToDX12()->GetRaw();

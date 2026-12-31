@@ -31,6 +31,8 @@ public:
 
 	void BindPipeline(IPipeline* _pipeline) const override final;
 
+	void BindGlobalResources(IDevice* _device) const override final;
+
 	void SetViewport(float _width, float _height) const override final;
 	void SetScissor(uint32_t _width, uint32_t _height) const override final;
 

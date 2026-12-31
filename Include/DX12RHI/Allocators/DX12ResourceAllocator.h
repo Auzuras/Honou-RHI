@@ -16,9 +16,9 @@ public:
 	void CreateResourceAllocator(IDevice* _device, const Description& _description) override;
 	void DestroyResourceAllocator(IDevice* _device) override;
 
-	IImageView* AllocateImageView(IDevice* _device, IImage* _image, IImageView::Type _viewType) override;
-	IBufferView* AllocateBufferView(IDevice* _device, IBuffer* _buffer, IBufferView::Type _viewType) override;
-	ISampler* AllocateSampler(IDevice* _device) override;
+	bool AllocateImageView(IDevice* _device, IImage* _image, IImageView* _view) override;
+	bool AllocateBufferView(IDevice* _device, IBuffer* _buffer, IBufferView* _view) override;
+	bool AllocateSampler(IDevice* _device, ISampler* _sampler) override;
 
 	void FreeImageView(IDevice* _device, IImageView* _view) override;
 	void FreeBufferView(IDevice* _device, IBufferView* _view) override;

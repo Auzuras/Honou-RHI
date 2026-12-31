@@ -3,9 +3,9 @@
 #include <VKRHI/VKDevice.h>
 #include <VKRHI/Resources/VKImage.h>
 
-void VKImageView::CreateImageView(IDevice* _device, IImage* _image)
+void VKImageView::CreateImageView(IDevice* _device, IImage* _image, Type _type)
 {
-	IImageView::CreateImageView(_device, _image);
+	IImageView::CreateImageView(_device, _image, _type);
 
 	VkDevice device = _device->CastToVK()->GetLogicalDevice();
 	VkImage image = _image->CastToVK()->GetRaw();

@@ -20,6 +20,8 @@ void DX12BindingGroupAllocator::CreateBindingGroupAllocator(IDevice* _device)
 
 		device->CreateDescriptorHeap(&descriptorHeapDesc, IID_PPV_ARGS(&p_ResourcesSubAllocator.memoryHeap));
 
+		p_ResourcesSubAllocator.memoryHeap->SetName(L"Shader Visible Resource Heap");
+
 		p_ResourcesSubAllocator.allocationStride = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_CBV_SRV_UAV);
 	}
 
@@ -29,11 +31,13 @@ void DX12BindingGroupAllocator::CreateBindingGroupAllocator(IDevice* _device)
 
 		const D3D12_DESCRIPTOR_HEAP_DESC descriptorHeapDesc{
 			.Type = D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER,
-			.NumDescriptors = p_ResourcesSubAllocator.maxAllocations,
+			.NumDescriptors = p_SamplersSubAllocator.maxAllocations,
 			.Flags = D3D12_DESCRIPTOR_HEAP_FLAG_SHADER_VISIBLE
 		};
 
 		device->CreateDescriptorHeap(&descriptorHeapDesc, IID_PPV_ARGS(&p_SamplersSubAllocator.memoryHeap));
+
+		p_SamplersSubAllocator.memoryHeap->SetName(L"Shader Visible Sampler Heap");
 
 		p_SamplersSubAllocator.allocationStride = device->GetDescriptorHandleIncrementSize(D3D12_DESCRIPTOR_HEAP_TYPE_SAMPLER);
 	}
@@ -48,15 +52,15 @@ void DX12BindingGroupAllocator::DestroyBindingGroupAllocator(IDevice* _device)
 	p_SamplersSubAllocator.memoryFreeSlots.clear();
 }
 
-IBindingGroup* DX12BindingGroupAllocator::AllocateBindingGroup(IDevice* _device, IPipeline* _pipeline, uint32_t _set)
+bool DX12BindingGroupAllocator::AllocateBindingGroup(IDevice* _device, IBindingGroup* _group, IPipeline* _pipeline, uint32_t _set)
 {
 	ID3D12Device* const device = _device->CastToDX12()->GetRaw();
 	DX12Pipeline::RootDescription rootParameter = _pipeline->CastToDX12()->GetRootParameter(_set);
 
 	DX12HeapSubAllocator::DX12Handles resourcesHandle = AllocateResources(rootParameter.resourcesCount);
-	DX12HeapSubAllocator::DX12Handles samplersHandle = AllocateResources(rootParameter.samplerCount);
+	DX12HeapSubAllocator::DX12Handles samplersHandle = AllocateSamplers(rootParameter.samplerCount);
 
-	DX12BindingGroup* bindingGroup = new DX12BindingGroup();
+	DX12BindingGroup* bindingGroup = _group->CastToDX12();
 
 	if (rootParameter.resourcesCount > 0)
 	{
@@ -73,12 +77,11 @@ IBindingGroup* DX12BindingGroupAllocator::AllocateBindingGroup(IDevice* _device,
 	bindingGroup->p_ResourcesCount = rootParameter.resourcesCount;
 	bindingGroup->p_SamplersCount = rootParameter.samplerCount;
 
-	return bindingGroup;
+	return true;
 }
 
 void DX12BindingGroupAllocator::FreeBindingGroup(IDevice* _device, IBindingGroup* _group)
 {
-	delete _group;
 }
 
 DX12HeapSubAllocator::DX12Handles DX12BindingGroupAllocator::AllocateResources(uint32_t _count)

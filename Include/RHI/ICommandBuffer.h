@@ -92,6 +92,8 @@ public:
 	virtual void BeginRendering(IImageView* _renderTarget, IImageView* _depthTarget, uint32_t _width, uint32_t _height) const = 0;
 	virtual void EndRendering() const = 0;
 
+	virtual void BindGlobalResources(IDevice* _device) const = 0;
+
 	virtual void BindPipeline(IPipeline* _pipeline) const = 0;
 
 	virtual void SetViewport(float _width, float _height) const = 0;

@@ -7,6 +7,12 @@
 #include <VKRHI/Resources/VKImageView.h>
 #include <VKRHI/Resources/VKSampler.h>
 
+void VKBindingGroup::CreateBindingGroup(IDevice* _device, IPipeline* _pipeline, uint32_t _set)
+{}
+
+void VKBindingGroup::DestroyBindingGroup(IDevice* _device)
+{}
+
 void VKBindingGroup::Update(IDevice* _device, IBufferView* _bufferView, uint32_t _binding, bool _storage) const
 {
 	const VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();

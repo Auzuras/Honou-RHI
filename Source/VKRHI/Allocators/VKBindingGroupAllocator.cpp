@@ -37,7 +37,7 @@ void VKBindingGroupAllocator::DestroyBindingGroupAllocator(IDevice* _device)
 	vkDestroyDescriptorPool(device, m_DescriptorAllocator, nullptr);
 }
 
-IBindingGroup* VKBindingGroupAllocator::AllocateBindingGroup(IDevice* _device, IPipeline* _pipeline, uint32_t _set)
+bool VKBindingGroupAllocator::AllocateBindingGroup(IDevice* _device, IBindingGroup* _group, IPipeline* _pipeline, uint32_t _set)
 {
 	VkDevice const device = _device->CastToVK()->GetLogicalDevice();
 	VkDescriptorSetLayout const descriptorLayout = _pipeline->CastToVK()->GetDescriptorLayout(_set);
@@ -55,7 +55,7 @@ IBindingGroup* VKBindingGroupAllocator::AllocateBindingGroup(IDevice* _device, I
 	VKBindingGroup* bindingGroup = new VKBindingGroup();
 	bindingGroup->m_BindingGroupHandle = set;
 
-	return bindingGroup;
+	return true;
 }
 
 void VKBindingGroupAllocator::FreeBindingGroup(IDevice* _device, IBindingGroup* _group)

@@ -11,7 +11,7 @@ public:
 
 	~DX12BufferView() = default;
 
-	void CreateBufferView(IDevice* _device, IBuffer* _buffer) override final;
+	void CreateBufferView(IDevice* _device, IBuffer* _buffer, Type _viewType) override final;
 	void DestroyBufferView(IDevice* _device) override final;
 
 	VKBufferView* CastToVK() override final { return nullptr; }

@@ -3,9 +3,9 @@
 #include <VKRHI/VKDevice.h>
 #include <VKRHI/Resources/VKBuffer.h>
 
-void VKBufferView::CreateBufferView(IDevice* _device, IBuffer* _buffer)
+void VKBufferView::CreateBufferView(IDevice* _device, IBuffer* _buffer, Type _viewType)
 {
-	IBufferView::CreateBufferView(_device, _buffer);
+	IBufferView::CreateBufferView(_device, _buffer, _viewType);
 
 	VkBuffer buffer = _buffer->CastToVK()->GetRaw();
 
