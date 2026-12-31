@@ -83,6 +83,21 @@ void DX12Device::CreateDevice(IInstance* _instance)
 void DX12Device::DestroyDevice()
 {
 	m_Device = nullptr;
+
+	p_BindingGroupDefaultAllocator->DestroyBindingGroupAllocator(this);
+	delete p_BindingGroupDefaultAllocator;
+
+	p_RTVDefaultAllocator->DestroyResourceAllocator(this);
+	delete p_RTVDefaultAllocator;
+
+	p_DSVDefaultAllocator->DestroyResourceAllocator(this);
+	delete p_DSVDefaultAllocator;
+
+	p_ResourceDefaultAllocator->DestroyResourceAllocator(this);
+	delete p_ResourceDefaultAllocator;
+
+	p_SamplerDefaultAllocator->DestroyResourceAllocator(this);
+	delete p_SamplerDefaultAllocator;
 }
 
 void DX12Device::WaitIdle()

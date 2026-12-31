@@ -803,12 +803,15 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 	dsv.DestroyImageView(&device);
 
-	for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
+	for (size_t i = 0; i < cmdCount; ++i)
 	{
 		cmdAllocs[i].FreeCommandBuffer(&device, cmdBuffers[i]);
+		cmdAllocs[i].DestroyCommandAllocator(&device);
 	}
 
 	swapChain.DestroySwapChain(&instance, &device);
+
+	device.DestroyDevice();
 }
 
 //TEST(VKRHITest, ComputeRenderLoop)
