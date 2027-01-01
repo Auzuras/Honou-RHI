@@ -11,20 +11,20 @@
 #include <DX12RHI/Allocators/DX12BindingGroupAllocator.h>
 #include <DX12RHI/DX12BindingGroup.h>
 
-D3D12_RESOURCE_STATES ToDX12Layout(ICommandBuffer::Layout _layout)
+D3D12_RESOURCE_STATES ToDX12Layout(IImage::Layout _layout)
 {
 	switch (_layout)
 	{
 	default:
-	case ICommandBuffer::Layout::UNDEFINED:					return D3D12_RESOURCE_STATE_COMMON;
-	case ICommandBuffer::Layout::COLOR_OPTIMAL:				return D3D12_RESOURCE_STATE_RENDER_TARGET;
-	case ICommandBuffer::Layout::DEPTH_OPTIMAL:				return D3D12_RESOURCE_STATE_DEPTH_WRITE;
-	case ICommandBuffer::Layout::DEPTH_STENCIL_OPTIMAL:		return D3D12_RESOURCE_STATE_DEPTH_WRITE;
-	case ICommandBuffer::Layout::SHADER_READ:				return D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE;
-	case ICommandBuffer::Layout::UNORDERED_ACCESS:			return D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
-	case ICommandBuffer::Layout::TRANSFER_SRC:				return D3D12_RESOURCE_STATE_COPY_SOURCE;
-	case ICommandBuffer::Layout::TRANSFER_DST:				return D3D12_RESOURCE_STATE_COPY_DEST;
-	case ICommandBuffer::Layout::PRESENT:					return D3D12_RESOURCE_STATE_PRESENT;
+	case IImage::Layout::UNDEFINED:					return D3D12_RESOURCE_STATE_COMMON;
+	case IImage::Layout::COLOR_OPTIMAL:				return D3D12_RESOURCE_STATE_RENDER_TARGET;
+	case IImage::Layout::DEPTH_OPTIMAL:				return D3D12_RESOURCE_STATE_DEPTH_WRITE;
+	case IImage::Layout::DEPTH_STENCIL_OPTIMAL:		return D3D12_RESOURCE_STATE_DEPTH_WRITE;
+	case IImage::Layout::SHADER_READ:				return D3D12_RESOURCE_STATE_PIXEL_SHADER_RESOURCE | D3D12_RESOURCE_STATE_NON_PIXEL_SHADER_RESOURCE;
+	case IImage::Layout::UNORDERED_ACCESS:			return D3D12_RESOURCE_STATE_UNORDERED_ACCESS;
+	case IImage::Layout::TRANSFER_SRC:				return D3D12_RESOURCE_STATE_COPY_SOURCE;
+	case IImage::Layout::TRANSFER_DST:				return D3D12_RESOURCE_STATE_COPY_DEST;
+	case IImage::Layout::PRESENT:					return D3D12_RESOURCE_STATE_PRESENT;
 	}
 }
 
@@ -67,7 +67,17 @@ void DX12CommandBuffer::BindPipeline(IPipeline* _pipeline) const
 
 	m_CommandBuffer->SetPipelineState(pipeline);
 	m_CommandBuffer->IASetPrimitiveTopology(D3D_PRIMITIVE_TOPOLOGY_TRIANGLELIST);
-	m_CommandBuffer->SetGraphicsRootSignature(_pipeline->CastToDX12()->GetLayout());
+
+	switch (_pipeline->GetPipelineType())
+	{
+	case IPipeline::PipelineType::HOUNOU_PIPELINE_TYPE_GRAPHICS:
+	default:
+		m_CommandBuffer->SetGraphicsRootSignature(_pipeline->CastToDX12()->GetLayout());
+		break;
+	case IPipeline::PipelineType::HOUNOU_PIPELINE_TYPE_COMPUTE:
+		m_CommandBuffer->SetComputeRootSignature(_pipeline->CastToDX12()->GetLayout());
+	break;
+	}
 }
 
 void DX12CommandBuffer::BindGlobalResources(IDevice* _device) const
@@ -110,7 +120,13 @@ void DX12CommandBuffer::SetScissor(uint32_t _width, uint32_t _height) const
 
 void DX12CommandBuffer::AddMemoryBarrier(IImage* _image, MemoryBarrierInfo _memoryBarrier) const
 {
+	DX12Image* dxImage = _image->CastToDX12();
 	ID3D12Resource* const image = _image->CastToDX12()->GetRaw();
+
+	if (dxImage->p_Layout == _memoryBarrier.imageLayout)
+	{
+		return;
+	}
 
 	const D3D12_RESOURCE_BARRIER barrier{
 		.Type	=	D3D12_RESOURCE_BARRIER_TYPE_TRANSITION,
@@ -118,12 +134,14 @@ void DX12CommandBuffer::AddMemoryBarrier(IImage* _image, MemoryBarrierInfo _memo
 		.Transition{
 			.pResource		=	image,
 			.Subresource	=	D3D12_RESOURCE_BARRIER_ALL_SUBRESOURCES,
-			.StateBefore	=	ToDX12Layout(_memoryBarrier.oldLayout),
-			.StateAfter		=	ToDX12Layout(_memoryBarrier.newLayout)
+			.StateBefore	=	ToDX12Layout(dxImage->p_Layout),
+			.StateAfter		=	ToDX12Layout(_memoryBarrier.imageLayout)
 		}
 	};
 
 	m_CommandBuffer->ResourceBarrier(1, &barrier);
+
+	dxImage->p_Layout = _memoryBarrier.imageLayout;
 }
 
 void DX12CommandBuffer::Copy(IImage* _destination, IImage* _source) const
@@ -229,21 +247,49 @@ void DX12CommandBuffer::BindIndexBuffer(IBuffer* const _indexBuffer) const
 
 void DX12CommandBuffer::BindConstants(IPipeline* _pipeline, uint32_t _offset, uint32_t _size, void* _data) const
 {
-	m_CommandBuffer->SetGraphicsRoot32BitConstants(0, _size / sizeof(uint32_t), _data, 0);
+	switch (_pipeline->GetPipelineType())
+	{
+	case IPipeline::PipelineType::HOUNOU_PIPELINE_TYPE_GRAPHICS:
+	default:
+		m_CommandBuffer->SetGraphicsRoot32BitConstants(0, _size / sizeof(uint32_t), _data, 0);
+		break;
+	case IPipeline::PipelineType::HOUNOU_PIPELINE_TYPE_COMPUTE:
+		m_CommandBuffer->SetComputeRoot32BitConstants(0, _size / sizeof(uint32_t), _data, 0);
+		break;
+	}
 }
 
 void DX12CommandBuffer::BindBindingGroup(IPipeline* _pipeline, IBindingGroup* _bindingGroup, uint32_t _index) const
 {
 	DX12BindingGroup* bindingGroup = _bindingGroup->CastToDX12();
 
-	if (bindingGroup->GetResourcesHandle().ptr != 0)
-	{
-		m_CommandBuffer->SetGraphicsRootDescriptorTable(_index, bindingGroup->GetResourcesHandle());
-	}
 
-	if (bindingGroup->GetSamplersHandle().ptr != 0)
+
+	switch (_pipeline->GetPipelineType())
 	{
-		m_CommandBuffer->SetGraphicsRootDescriptorTable(_index + 1, bindingGroup->GetSamplersHandle());
+	case IPipeline::PipelineType::HOUNOU_PIPELINE_TYPE_GRAPHICS:
+	default:
+		if (bindingGroup->GetResourcesHandle().ptr != 0)
+		{
+			m_CommandBuffer->SetGraphicsRootDescriptorTable(_index, bindingGroup->GetResourcesHandle());
+		}
+
+		if (bindingGroup->GetSamplersHandle().ptr != 0)
+		{
+			m_CommandBuffer->SetGraphicsRootDescriptorTable(_index + 1, bindingGroup->GetSamplersHandle());
+		}
+		break;
+	case IPipeline::PipelineType::HOUNOU_PIPELINE_TYPE_COMPUTE:
+		if (bindingGroup->GetResourcesHandle().ptr != 0)
+		{
+			m_CommandBuffer->SetComputeRootDescriptorTable(_index, bindingGroup->GetResourcesHandle());
+		}
+
+		if (bindingGroup->GetSamplersHandle().ptr != 0)
+		{
+			m_CommandBuffer->SetComputeRootDescriptorTable(_index + 1, bindingGroup->GetSamplersHandle());
+		}
+		break;
 	}
 }
 

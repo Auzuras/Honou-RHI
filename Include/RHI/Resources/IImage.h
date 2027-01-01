@@ -12,6 +12,22 @@ class IDevice;
 class IImage
 {
 public:
+	
+	enum class Layout : uint64_t
+	{
+		UNDEFINED = 0,	// VK_IMAGE_LAYOUT_UNDEFINED
+
+		COLOR_OPTIMAL = 1,	// VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL
+		DEPTH_OPTIMAL = 2,	// VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL
+		DEPTH_STENCIL_OPTIMAL = 3,	// VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
+		SHADER_READ = 4,	// VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
+		UNORDERED_ACCESS = 5,	// VK_IMAGE_LAYOUT_GENERAL
+
+		TRANSFER_SRC = 6,	// VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL
+		TRANSFER_DST = 7,	// VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL
+
+		PRESENT = 8		// VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
+	};
 
 	enum class Format : uint32_t
 	{
@@ -63,10 +79,12 @@ public:
 
 	virtual void SetName(IDevice* _device, const char* _name) = 0;
 
-	virtual uint32_t GetWidth() const { return p_Width; }
-	virtual uint32_t GetHeight() const { return p_Height; }
-	virtual uint8_t GetChannelCount() const { return p_ChannelCount; }
-	virtual Format GetFormat() const { return p_Format; }
+	uint32_t GetWidth() const { return p_Width; }
+	uint32_t GetHeight() const { return p_Height; }
+	uint8_t GetChannelCount() const { return p_ChannelCount; }
+	Format GetFormat() const { return p_Format; }
+
+	Layout GetLayout() const { return p_Layout; }
 
 	virtual VKImage* CastToVK() { return nullptr; }
 	virtual DX12Image* CastToDX12() { return nullptr; }
@@ -78,6 +96,7 @@ protected:
 	uint32_t p_Height = 0u;
 	uint8_t p_ChannelCount = 0u;
 	Format p_Format = Format::HONOU_FORMAT_UNDEFINED;
+	Layout p_Layout = Layout::UNDEFINED;
 };
 
 #endif //HONOU_RHI_IIMAGE_H

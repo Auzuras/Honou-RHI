@@ -18,20 +18,20 @@ VkPipelineBindPoint ToVkPipelineBindPoint(IPipeline::PipelineType _pipelineType)
 	}
 }
 
-VkImageLayout ToVkLayout(ICommandBuffer::Layout _layout)
+VkImageLayout ToVkLayout(IImage::Layout _layout)
 {
 	switch (_layout)
 	{
 	default:
-	case ICommandBuffer::Layout::UNDEFINED:					return VK_IMAGE_LAYOUT_UNDEFINED;
-	case ICommandBuffer::Layout::COLOR_OPTIMAL:				return VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
-	case ICommandBuffer::Layout::DEPTH_OPTIMAL:				return VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
-	case ICommandBuffer::Layout::DEPTH_STENCIL_OPTIMAL:		return VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
-	case ICommandBuffer::Layout::SHADER_READ:				return VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
-	case ICommandBuffer::Layout::UNORDERED_ACCESS:			return VK_IMAGE_LAYOUT_GENERAL;
-	case ICommandBuffer::Layout::TRANSFER_SRC:				return VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
-	case ICommandBuffer::Layout::TRANSFER_DST:				return VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
-	case ICommandBuffer::Layout::PRESENT:					return VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
+	case IImage::Layout::UNDEFINED:					return VK_IMAGE_LAYOUT_UNDEFINED;
+	case IImage::Layout::COLOR_OPTIMAL:				return VK_IMAGE_LAYOUT_COLOR_ATTACHMENT_OPTIMAL;
+	case IImage::Layout::DEPTH_OPTIMAL:				return VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL;
+	case IImage::Layout::DEPTH_STENCIL_OPTIMAL:		return VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL;
+	case IImage::Layout::SHADER_READ:				return VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL;
+	case IImage::Layout::UNORDERED_ACCESS:			return VK_IMAGE_LAYOUT_GENERAL;
+	case IImage::Layout::TRANSFER_SRC:				return VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL;
+	case IImage::Layout::TRANSFER_DST:				return VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL;
+	case IImage::Layout::PRESENT:					return VK_IMAGE_LAYOUT_PRESENT_SRC_KHR;
 	}
 }
 
@@ -196,7 +196,13 @@ void VKCommandBuffer::SetScissor(uint32_t _width, uint32_t _height) const
 
 void VKCommandBuffer::AddMemoryBarrier(IImage* _image, MemoryBarrierInfo _memoryBarrier) const
 {
-	VkImage image = _image->CastToVK()->GetRaw();
+	VKImage* vkImage = _image->CastToVK();
+	VkImage image = vkImage->GetRaw();
+
+	if (vkImage->p_Layout == _memoryBarrier.imageLayout)
+	{
+		return;
+	}
 
 	const VkImageMemoryBarrier2 barrier{
 		.sType			=	VK_STRUCTURE_TYPE_IMAGE_MEMORY_BARRIER_2,
@@ -207,8 +213,8 @@ void VKCommandBuffer::AddMemoryBarrier(IImage* _image, MemoryBarrierInfo _memory
 		.dstStageMask	=	ToVkPipelineStage((uint64_t)_memoryBarrier.syncDest.stages),
 		.dstAccessMask	=	ToVkAccess((uint64_t)_memoryBarrier.syncDest.access),
 
-		.oldLayout		=	ToVkLayout(_memoryBarrier.oldLayout),
-		.newLayout		=	ToVkLayout(_memoryBarrier.newLayout),
+		.oldLayout		=	ToVkLayout(vkImage->p_Layout),
+		.newLayout		=	ToVkLayout(_memoryBarrier.imageLayout),
 
 		.image			=	image,
 
@@ -226,6 +232,8 @@ void VKCommandBuffer::AddMemoryBarrier(IImage* _image, MemoryBarrierInfo _memory
 	};
 
 	vkCmdPipelineBarrier2(m_CommandBuffer, &barrierDependencyInfo);
+
+	vkImage->p_Layout = _memoryBarrier.imageLayout;
 }
 
 void VKCommandBuffer::Copy(IImage* _destination, IImage* _source) const

@@ -26,6 +26,8 @@ public:
 
 protected:
 
+	friend class VKCommandBuffer;
+
 	static VkImage CreateImage(VkDevice _device, const Description& _description);
 	static VkDeviceMemory AllocateImage(VkDevice _device, VkPhysicalDevice _physicalDevice, VkImage _image);
 

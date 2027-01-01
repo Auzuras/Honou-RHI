@@ -18,6 +18,7 @@ public:
 	{
 		HOUNOU_SHADER_STAGE_VERTEX,
 		HOUNOU_SHADER_STAGE_FRAGMENT,
+		HOUNOU_SHADER_STAGE_COMPUTE,
 		HOUNOU_SHADER_STAGE_ALL
 	};
 
@@ -41,6 +42,13 @@ public:
 		std::initializer_list<Binding> bindings;
 	};
 
+	struct PushConstant
+	{
+		uint32_t offset = 0;
+		uint32_t size = 0;
+		ShaderStage shaderStage;
+	};
+
 	struct ShaderDescription
 	{
 		IShaderModule* shader = nullptr;
@@ -49,6 +57,7 @@ public:
 
 	struct GraphicsDescription
 	{
+		std::vector<PushConstant> pushConstants;
 		std::initializer_list<BindingGroup> bindingGroups;
 
 		ShaderDescription vertexShader;
@@ -57,8 +66,8 @@ public:
 
 	struct ComputeDescription
 	{
-		uint32_t bindingGroupsCount = 0ul;
-		BindingGroup* bindingGroups = nullptr;
+		std::vector<PushConstant> pushConstants;
+		std::initializer_list<BindingGroup> bindingGroups;
 
 		ShaderDescription computeShader;
 	};
@@ -80,6 +89,10 @@ public:
 	virtual VKPipeline* CastToVK() { return nullptr; }
 	virtual DX12Pipeline* CastToDX12() { return nullptr; }
 	virtual OGLPipeline* CastToOGL() { return nullptr; }
+
+protected:
+
+	virtual bool CreatePipelineBindingGroupsLayout(IDevice* _device, const std::vector<PushConstant>& _pushConstants,const std::initializer_list<BindingGroup>& _bindingGroups) = 0;
 
 protected:
 

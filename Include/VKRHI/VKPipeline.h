@@ -24,6 +24,10 @@ public:
 	DX12Pipeline* CastToDX12() override final { return nullptr; }
 	OGLPipeline* CastToOGL() override final { return nullptr; }
 
+protected:
+
+	bool CreatePipelineBindingGroupsLayout(IDevice* _device, const std::vector<PushConstant>& _pushConstants, const std::initializer_list<BindingGroup>& _bindingGroups) override final;
+
 private:
 
 	std::vector<VkDescriptorSetLayout> m_DescriptorSetLayouts = {};

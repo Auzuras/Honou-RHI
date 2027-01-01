@@ -20,6 +20,7 @@ void DX12Image::CreateImage(IDevice* _device, const Description& _description)
 {
 	p_Width = _description.width; p_Height = _description.height; p_ChannelCount = _description.channelCount;
 	p_Format = _description.format;
+	p_Layout = Layout::UNDEFINED;
 
 	Microsoft::WRL::ComPtr<ID3D12Device> device = _device->CastToDX12()->GetRaw();
 

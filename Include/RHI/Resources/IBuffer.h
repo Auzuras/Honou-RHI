@@ -13,6 +13,11 @@ class IBuffer
 {
 public:
 
+	enum class Layout : uint64_t
+	{
+		UNDEFINED
+	};
+
 	enum class Usage : uint64_t
 	{
 		USAGE_NONE,

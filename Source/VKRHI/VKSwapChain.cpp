@@ -154,7 +154,7 @@ void VKSwapChain::CreateSwapChainImages(IDevice* _device, uint32_t _width, uint3
     const IImage::Description desc{
         .width = _width,
         .height = _height,
-        .format = IImage::Format::HONOU_FORMAT_B8G8R8A8_UNORM
+        .format = IImage::Format::HONOU_FORMAT_R8G8B8A8_UNORM
     };
 
     // TODO: Rework
@@ -267,7 +267,7 @@ VkSwapchainCreateInfoKHR VKSwapChain::CreateSwapChainInfo(VkDevice _device, VkPh
     if (surfaceCaps.currentExtent.width == 0xFFFFFFFF)
         return VkSwapchainCreateInfoKHR();
 
-    const IImage::Format scFormat = IImage::Format::HONOU_FORMAT_B8G8R8A8_UNORM;
+    const IImage::Format scFormat = IImage::Format::HONOU_FORMAT_R8G8B8A8_UNORM;
     const VkFormat imageFormat = MapToVkFormat(scFormat);
 
     VkSwapchainCreateInfoKHR swapChainCI{

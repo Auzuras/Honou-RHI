@@ -32,6 +32,7 @@ void VKImage::CreateImage(IDevice* _device, const Description& _description)
 {
 	p_Width = _description.width; p_Height = _description.height; p_ChannelCount = _description.channelCount;
 	p_Format = _description.format;
+	p_Layout = Layout::UNDEFINED;
 
 	VkDevice lDevice = _device->CastToVK()->GetLogicalDevice();
 	VkPhysicalDevice pDevice = _device->CastToVK()->GetPhysicalDevice();

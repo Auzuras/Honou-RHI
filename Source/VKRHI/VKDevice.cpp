@@ -1,6 +1,7 @@
 #include <VKRHI/VKDevice.h>
 
 #include <VKRHI/VKInstance.h>
+#include <VKRHI/Allocators/VKBindingGroupAllocator.h>
 
 void VKDevice::CreateDevice(IInstance* _instance)
 {
@@ -72,10 +73,16 @@ void VKDevice::CreateDevice(IInstance* _instance)
 	};
 
 	VkResult result = vkCreateDevice(m_PhysicalDevice, &deviceCI, nullptr, &m_LogicalDevice);
+
+	p_BindingGroupDefaultAllocator = new VKBindingGroupAllocator();
+	p_BindingGroupDefaultAllocator->CreateBindingGroupAllocator(this);
 }
 
 void VKDevice::DestroyDevice()
 {
+	p_BindingGroupDefaultAllocator->DestroyBindingGroupAllocator(this);
+	delete p_BindingGroupDefaultAllocator;
+
 	vkDestroyDevice(m_LogicalDevice, nullptr);
 }
 

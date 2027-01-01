@@ -84,6 +84,12 @@ TEST(DX12RHITest, PipelineTest)
 
 	DX12Pipeline pipeline;
 	const IPipeline::GraphicsDescription gPipeline{
+		.pushConstants = {
+			{
+				.size = 64u,
+				.shaderStage = IPipeline::ShaderStage::HOUNOU_SHADER_STAGE_VERTEX
+			}
+		},
 		.bindingGroups = {
 			{
 				.bindings = {
@@ -264,9 +270,7 @@ TEST(DX12RHITest, Texture)
 	cmdBuffer->Open();
 
 	const ICommandBuffer::MemoryBarrierInfo info{
-		.oldLayout = ICommandBuffer::Layout::UNDEFINED,
-		.newLayout = ICommandBuffer::Layout::TRANSFER_DST,
-
+		.imageLayout = IImage::Layout::TRANSFER_DST,
 		.syncDest{
 			.stages = ICommandBuffer::PipelineStage::TRANSFER,
 			.access = ICommandBuffer::Access::TRANSFER_WRITE
@@ -278,8 +282,7 @@ TEST(DX12RHITest, Texture)
 	cmdBuffer->Copy(&texture, &stagingBuffer);
 
 	const ICommandBuffer::MemoryBarrierInfo info2{
-		.oldLayout = ICommandBuffer::Layout::TRANSFER_DST,
-		.newLayout = ICommandBuffer::Layout::SHADER_READ,
+		.imageLayout = IImage::Layout::SHADER_READ,
 
 		.syncSource{
 			.stages = ICommandBuffer::PipelineStage::TRANSFER,
@@ -344,8 +347,7 @@ void LoadAndUploadTextureDX12(IDevice* _device, IQueue* _queue, ICommandBuffer* 
 	_cmdBuffer->Open();
 
 	const ICommandBuffer::MemoryBarrierInfo infoIm{
-		.oldLayout = ICommandBuffer::Layout::UNDEFINED,
-		.newLayout = ICommandBuffer::Layout::TRANSFER_DST,
+		.imageLayout = IImage::Layout::TRANSFER_DST,
 
 		.syncDest{
 			.stages = ICommandBuffer::PipelineStage::TRANSFER,
@@ -358,8 +360,7 @@ void LoadAndUploadTextureDX12(IDevice* _device, IQueue* _queue, ICommandBuffer* 
 	_cmdBuffer->Copy(_texture, &stagingBuffer);
 
 	const ICommandBuffer::MemoryBarrierInfo infoIm2{
-		.oldLayout = ICommandBuffer::Layout::TRANSFER_DST,
-		.newLayout = ICommandBuffer::Layout::SHADER_READ,
+		.imageLayout = IImage::Layout::SHADER_READ,
 
 		.syncSource{
 			.stages = ICommandBuffer::PipelineStage::TRANSFER,
@@ -462,6 +463,12 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 	DX12Pipeline pipeline;
 	const IPipeline::GraphicsDescription gPipeline{
+		.pushConstants = {
+			{
+				.size = 64u,
+				.shaderStage = IPipeline::ShaderStage::HOUNOU_SHADER_STAGE_VERTEX
+			}
+		},
 		.bindingGroups = {
 			{
 				.bindings = {
@@ -631,8 +638,7 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 		cCmdBuffer->AddLabel("Render Frame", { 0.0, 1.0, 0.0, 1.0 });
 
 		const ICommandBuffer::MemoryBarrierInfo barrierInfo{
-			.oldLayout = ICommandBuffer::Layout::UNDEFINED,
-			.newLayout = ICommandBuffer::Layout::COLOR_OPTIMAL,
+			.imageLayout = IImage::Layout::COLOR_OPTIMAL,
 
 			.syncSource{
 				.stages = ICommandBuffer::PipelineStage::COLOR_ATTACHMENT,
@@ -648,8 +654,7 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 		cCmdBuffer->AddMemoryBarrier(swapChain.GetCurrentImage(), barrierInfo);
 
 		const ICommandBuffer::MemoryBarrierInfo infoDepth{
-			.oldLayout = ICommandBuffer::Layout::UNDEFINED,
-			.newLayout = ICommandBuffer::Layout::DEPTH_STENCIL_OPTIMAL,
+			.imageLayout = IImage::Layout::DEPTH_STENCIL_OPTIMAL,
 
 			.syncSource{
 				.stages = ICommandBuffer::PipelineStage::EARLY_FRAGMENT_TEST,
@@ -708,26 +713,8 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 
 		cCmdBuffer->EndLabel();
 
-		const ICommandBuffer::MemoryBarrierInfo infoDepth2{
-			.oldLayout = ICommandBuffer::Layout::DEPTH_STENCIL_OPTIMAL,
-			.newLayout = ICommandBuffer::Layout::UNDEFINED,
-
-			.syncSource{
-				.stages = ICommandBuffer::PipelineStage::EARLY_FRAGMENT_TEST,
-				.access = ICommandBuffer::Access::DEPTH_STENCIL_ATTACHMENT_WRITE
-			},
-
-			.syncDest{
-				.stages = ICommandBuffer::PipelineStage::LATE_FRAGMENT_TEST,
-				.access = ICommandBuffer::Access::DEPTH_STENCIL_ATTACHMENT_WRITE
-			}
-		};
-
-		cCmdBuffer->AddMemoryBarrier(&depthBuffer, infoDepth2);
-
 		const ICommandBuffer::MemoryBarrierInfo info2{
-			.oldLayout = ICommandBuffer::Layout::COLOR_OPTIMAL,
-			.newLayout = ICommandBuffer::Layout::PRESENT,
+			.imageLayout = IImage::Layout::PRESENT,
 
 			.syncSource{
 				.stages = ICommandBuffer::PipelineStage::COLOR_ATTACHMENT,
@@ -814,222 +801,237 @@ TEST(DX12RHITest, GraphicsRenderLoop)
 	device.DestroyDevice();
 }
 
-//TEST(VKRHITest, ComputeRenderLoop)
-//{
-//	DX12Instance instance;
-//	instance.CreateInstance();
-//
-//	bool windowResized = false;
-//	Window window;
-//	window.KooriCreateWindow(1920, 1080, "Vulkan Window");
-//	window.SetResizeCallback(
-//		[&](uint32_t _width, uint32_t _height)
-//		{
-//			static_cast<void>(_width);
-//			static_cast<void>(_height);
-//			windowResized = true;
-//		}
-//	);
-//
-//	DX12Device device;
-//	device.CreateDevice(&instance);
-//
-//	DX12Queue graphicsQueue;
-//	graphicsQueue.CreateQueue(&device, IQueue::Type::QUEUE_TYPE_GRAPHICS);
-//
-//	DX12CommandAllocator cmdAlloc;
-//	cmdAlloc.CreateCommandAllocator(&device);
-//
-//	std::vector<ICommandBuffer*> cmdBuffers = cmdAlloc.AllocateCommandBuffers(&device, ISwapChain::MAX_FRAMES_IN_FLIGHT);
-//
-//	DX12SwapChain swapChain;
-//	ISwapChain::Description scDesc{
-//		.width = window.GetWidth(),
-//		.height = window.GetHeight(),
-//		.instance = GetModuleHandle(NULL),
-//		.hwnd = window.GetHandle()
-//	};
-//	swapChain.CreateSwapChain(&instance, &device, scDesc);
-//
-//	DX12ShaderModule computeSM;
-//	computeSM.CreateShaderModule(&device, IShaderModule::GetShaderData("Assets/Shaders/HelloTriangle/HelloTriangle.comp.spv"));
-//
-//	DX12Pipeline pipeline;
-//	const IPipeline::ComputeDescription cPipeline{
-//		.computeShader = {
-//			.shader = &computeSM
-//		}
-//	};
-//	pipeline.CreatePipeline(&device, cPipeline);
-//
-//	computeSM.DestroyShaderModule(&device);
-//
-//	IImage::Description computeImageDesc{
-//		.width = window.GetWidth(),
-//		.height = window.GetHeight(),
-//		.channelCount = 4,
-//		.format = IImage::Format::HONOU_FORMAT_R8G8B8A8_UNORM,
-//		.usage = IImage::Usage((uint64_t)IImage::Usage::HOUNOU_USAGE_COLOR_ATTACHMENT |
-//			(uint64_t)IImage::Usage::HOUNOU_USAGE_SAMPLED |
-//			(uint64_t)IImage::Usage::HOUNOU_USAGE_TRANSFER_DST |
-//			(uint64_t)IImage::Usage::HOUNOU_USAGE_TRANSFER_SRC |
-//			(uint64_t)IImage::Usage::HOUNOU_USAGE_STORAGE)
-//	};
-//
-//	DX12Image computeImage;
-//	computeImage.CreateImage(&device, computeImageDesc);
-//
-//	DX12ImageView computeView;
-//	computeView.CreateImageView(&device, &computeImage);
-//
-//	DX12DescriptorAllocator descriptorAllocator{};
-//	descriptorAllocator.CreateDescriptorAllocator(&device);
-//
-//	IBindingGroup* descriptor = descriptorAllocator.AllocateDescriptor(&device, &pipeline, 0);
-//	descriptor->Update(&device, &computeView, 0, true);
-//
-//	uint32_t frameIndex = 0;
-//
-//	while (!window.WindowShouldClose())
-//	{
-//		swapChain.Acquire(&device, frameIndex);
-//
-//		ICommandBuffer* cCmdBuffer = cmdBuffers[frameIndex];
-//
-//		cCmdBuffer->Reset();
-//
-//		cCmdBuffer->Open();
-//
-//		ICommandBuffer::MemoryBarrierInfo barrierInfo{
-//			.oldLayout = ICommandBuffer::Layout::UNDEFINED,
-//			.newLayout = ICommandBuffer::Layout::UNORDERED_ACCESS,
-//
-//			.syncSource{
-//				.stages = ICommandBuffer::PipelineStage::TRANSFER,
-//				.access = ICommandBuffer::Access::NONE
-//			},
-//
-//			.syncDest{
-//				.stages = ICommandBuffer::PipelineStage::COMPUTE_SHADER,
-//				.access = ICommandBuffer::Access::SHADER_WRITE
-//			}
-//		};
-//
-//		cCmdBuffer->AddMemoryBarrier(&computeImage, barrierInfo);
-//
-//		cCmdBuffer->BindPipeline(&pipeline);
-//
-//		cCmdBuffer->BindBindingGroup(&pipeline, descriptor, 0);
-//
-//		cCmdBuffer->Dispatch((window.GetWidth() + 15) / 16, (window.GetHeight() + 15) / 16, 1);
-//
-//		barrierInfo = {
-//			.oldLayout = ICommandBuffer::Layout::UNORDERED_ACCESS,
-//			.newLayout = ICommandBuffer::Layout::TRANSFER_SRC,
-//
-//			.syncSource{
-//				.stages = ICommandBuffer::PipelineStage::COMPUTE_SHADER,
-//				.access = ICommandBuffer::Access::SHADER_WRITE
-//			},
-//
-//			.syncDest{
-//				.stages = ICommandBuffer::PipelineStage::TRANSFER,
-//				.access = ICommandBuffer::Access::TRANSFER_READ
-//			}
-//		};
-//
-//		cCmdBuffer->AddMemoryBarrier(&computeImage, barrierInfo);
-//
-//		barrierInfo = {
-//			.oldLayout = ICommandBuffer::Layout::UNDEFINED,
-//			.newLayout = ICommandBuffer::Layout::TRANSFER_DST,
-//
-//			.syncSource{
-//				.stages = ICommandBuffer::PipelineStage::TRANSFER,
-//				.access = ICommandBuffer::Access::NONE
-//			},
-//
-//			.syncDest{
-//				.stages = ICommandBuffer::PipelineStage::TRANSFER,
-//				.access = ICommandBuffer::Access::TRANSFER_WRITE
-//			}
-//		};
-//
-//		cCmdBuffer->AddMemoryBarrier(swapChain.GetCurrentImage(), barrierInfo);
-//
-//		cCmdBuffer->Copy(swapChain.GetCurrentImage(), &computeImage);
-//
-//		barrierInfo = {
-//			.oldLayout = ICommandBuffer::Layout::TRANSFER_DST,
-//			.newLayout = ICommandBuffer::Layout::PRESENT,
-//
-//			.syncSource{
-//				.stages = ICommandBuffer::PipelineStage::TRANSFER,
-//				.access = ICommandBuffer::Access::TRANSFER_WRITE
-//			},
-//
-//			.syncDest{
-//				.stages = ICommandBuffer::PipelineStage::NONE,
-//				.access = ICommandBuffer::Access::NONE
-//			}
-//		};
-//
-//		cCmdBuffer->AddMemoryBarrier(swapChain.GetCurrentImage(), barrierInfo);
-//
-//		cCmdBuffer->Close();
-//
-//		ICommandBuffer* submitCmdBuffers[] = { cmdBuffers[frameIndex] };
-//		graphicsQueue.SubmitCommandBuffer(submitCmdBuffers, swapChain.GetWaitPoints(frameIndex), swapChain.GetSignalPoints(frameIndex));
-//
-//		swapChain.Present(&device, &graphicsQueue, frameIndex);
-//
-//		frameIndex = (frameIndex + 1) % ISwapChain::MAX_FRAMES_IN_FLIGHT;
-//
-//		window.UpdateWindow();
-//
-//		if (windowResized)
-//		{
-//			windowResized = false;
-//
-//			device.WaitIdle();
-//
-//			for (int i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
-//			{
-//				computeImage.DestroyImage(&device);
-//				computeImageDesc.width = window.GetWidth();
-//				computeImageDesc.height = window.GetHeight();
-//				computeImage.CreateImage(&device, computeImageDesc);
-//
-//				descriptor->Update(&device, &computeView, 0, true);
-//			}
-//
-//			scDesc = {
-//				.width = window.GetWidth(),
-//				.height = window.GetHeight()
-//			};
-//			swapChain.RecreateSwapChain(&device, scDesc);
-//		}
-//	}
-//
-//	graphicsQueue.WaitIdle();
-//	// or device.WaitIdle();
-//
-//	descriptorAllocator.FreeDescriptor(&device, descriptor);
-//	descriptorAllocator.DestroyDescriptorAllocator(&device);
-//
-//	computeImage.DestroyImage(&device);
-//
-//	computeView.DestroyImageView(&device);
-//
-//	pipeline.DestroyPipeline(&device);
-//
-//	swapChain.DestroySwapChain(&instance, &device);
-//
-//	cmdAlloc.FreeCommandBuffers(&device, cmdBuffers);
-//	cmdAlloc.DestroyCommandAllocator(&device);
-//
-//	device.DestroyDevice();
-//	instance.DestroyInstance();
-//
-//	window.KooriDestroyWindow();
-//}
+TEST(DX12RHITest, ComputeRenderLoop)
+{
+	DX12Instance instance;
+	instance.CreateInstance();
+
+	bool windowResized = false;
+	Window window;
+	window.KooriCreateWindow(1920, 1080, "Vulkan Window");
+	window.SetResizeCallback(
+		[&](uint32_t _width, uint32_t _height)
+		{
+			static_cast<void>(_width);
+			static_cast<void>(_height);
+			windowResized = true;
+		}
+	);
+
+	DX12Device device;
+	device.CreateDevice(&instance);
+
+	DX12Queue graphicsQueue;
+	graphicsQueue.CreateQueue(&device, IQueue::Type::QUEUE_TYPE_GRAPHICS);
+
+	std::array<DX12CommandAllocator, ISwapChain::MAX_FRAMES_IN_FLIGHT> cmdAllocs;
+	std::vector<ICommandBuffer*> cmdBuffers(ISwapChain::MAX_FRAMES_IN_FLIGHT);
+
+	for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
+	{
+		cmdAllocs[i].CreateCommandAllocator(&device);
+		cmdBuffers[i] = cmdAllocs[i].AllocateCommandBuffer(&device);
+	}
+
+	DX12SwapChain swapChain;
+	ISwapChain::Description scDesc{
+		.width = window.GetWidth(),
+		.height = window.GetHeight(),
+		.instance = GetModuleHandle(NULL),
+		.hwnd = window.GetHandle()
+	};
+	swapChain.CreateSwapChain(&instance, &device, scDesc);
+
+	DX12ShaderModule computeSM;
+	computeSM.CreateShaderModule(&device, IShaderModule::GetShaderData("Assets/Shaders/HelloTriangle/DX12/HelloTriangle_COMP.cso"));
+
+	DX12Pipeline pipeline;
+	const IPipeline::ComputeDescription cPipeline{
+		.bindingGroups = {
+			{
+				.bindings = {
+					{
+						.count = 1u,
+						.type = IPipeline::BindingType::HOUNOU_BINDING_TYPE_TEXTURE_UAV,
+						.shaderStage = IPipeline::ShaderStage::HOUNOU_SHADER_STAGE_COMPUTE
+					}
+				}
+			}
+		},
+		.computeShader = {
+			.shader = &computeSM
+		}
+	};
+	pipeline.CreatePipeline(&device, cPipeline);
+
+	computeSM.DestroyShaderModule(&device);
+
+	IImage::Description computeImageDesc{
+		.width = window.GetWidth(),
+		.height = window.GetHeight(),
+		.channelCount = 4,
+		.format = IImage::Format::HONOU_FORMAT_R8G8B8A8_UNORM,
+		.usage = IImage::Usage((uint64_t)IImage::Usage::HOUNOU_USAGE_COLOR_ATTACHMENT |
+			(uint64_t)IImage::Usage::HOUNOU_USAGE_SAMPLED |
+			(uint64_t)IImage::Usage::HOUNOU_USAGE_TRANSFER_DST |
+			(uint64_t)IImage::Usage::HOUNOU_USAGE_TRANSFER_SRC |
+			(uint64_t)IImage::Usage::HOUNOU_USAGE_STORAGE)
+	};
+
+	DX12Image computeImage;
+	computeImage.CreateImage(&device, computeImageDesc);
+
+	DX12ImageView computeView;
+	computeView.CreateImageView(&device, &computeImage, IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_UAV);
+
+	DX12BindingGroup descriptor;
+	descriptor.CreateBindingGroup(&device, &pipeline, 0);
+	descriptor.Update(&device, &computeView, 0, true);
+
+	uint32_t frameIndex = 0;
+
+	while (!window.WindowShouldClose())
+	{
+		swapChain.Acquire(&device, frameIndex);
+
+		ICommandBuffer* cCmdBuffer = cmdBuffers[frameIndex];
+
+		cCmdBuffer->Open();
+
+		cCmdBuffer->BindGlobalResources(&device);
+
+		ICommandBuffer::MemoryBarrierInfo barrierInfo{
+			.imageLayout = IImage::Layout::UNORDERED_ACCESS,
+
+			.syncSource{
+				.stages = ICommandBuffer::PipelineStage::TRANSFER,
+				.access = ICommandBuffer::Access::NONE
+			},
+
+			.syncDest{
+				.stages = ICommandBuffer::PipelineStage::COMPUTE_SHADER,
+				.access = ICommandBuffer::Access::SHADER_WRITE
+			}
+		};
+
+		cCmdBuffer->AddMemoryBarrier(&computeImage, barrierInfo);
+
+		cCmdBuffer->BindPipeline(&pipeline);
+
+		cCmdBuffer->BindBindingGroup(&pipeline, &descriptor, 0);
+
+		cCmdBuffer->Dispatch((window.GetWidth() + 15) / 16, (window.GetHeight() + 15) / 16, 1);
+
+		barrierInfo = {
+			.imageLayout = IImage::Layout::TRANSFER_SRC,
+
+			.syncSource{
+				.stages = ICommandBuffer::PipelineStage::COMPUTE_SHADER,
+				.access = ICommandBuffer::Access::SHADER_WRITE
+			},
+
+			.syncDest{
+				.stages = ICommandBuffer::PipelineStage::TRANSFER,
+				.access = ICommandBuffer::Access::TRANSFER_READ
+			}
+		};
+
+		cCmdBuffer->AddMemoryBarrier(&computeImage, barrierInfo);
+
+		barrierInfo = {
+			.imageLayout = IImage::Layout::TRANSFER_DST,
+
+			.syncSource{
+				.stages = ICommandBuffer::PipelineStage::TRANSFER,
+				.access = ICommandBuffer::Access::NONE
+			},
+
+			.syncDest{
+				.stages = ICommandBuffer::PipelineStage::TRANSFER,
+				.access = ICommandBuffer::Access::TRANSFER_WRITE
+			}
+		};
+
+		cCmdBuffer->AddMemoryBarrier(swapChain.GetCurrentImage(), barrierInfo);
+
+		cCmdBuffer->Copy(swapChain.GetCurrentImage(), &computeImage);
+
+		barrierInfo = {
+			.imageLayout = IImage::Layout::PRESENT,
+
+			.syncSource{
+				.stages = ICommandBuffer::PipelineStage::TRANSFER,
+				.access = ICommandBuffer::Access::TRANSFER_WRITE
+			},
+
+			.syncDest{
+				.stages = ICommandBuffer::PipelineStage::NONE,
+				.access = ICommandBuffer::Access::NONE
+			}
+		};
+
+		cCmdBuffer->AddMemoryBarrier(swapChain.GetCurrentImage(), barrierInfo);
+
+		cCmdBuffer->Close();
+
+		ICommandBuffer* submitCmdBuffers[] = { cmdBuffers[frameIndex] };
+		graphicsQueue.SubmitCommandBuffer(submitCmdBuffers, swapChain.GetWaitPoints(frameIndex), swapChain.GetSignalPoints(frameIndex));
+
+		swapChain.Present(&device, &graphicsQueue, frameIndex);
+
+		frameIndex = (frameIndex + 1) % ISwapChain::MAX_FRAMES_IN_FLIGHT;
+
+		window.UpdateWindow();
+
+		if (windowResized)
+		{
+			windowResized = false;
+
+			graphicsQueue.WaitIdle();
+
+			scDesc = {
+				.width = window.GetWidth(),
+				.height = window.GetHeight()
+			};
+
+			swapChain.RecreateSwapChain(&device, scDesc);
+
+			computeImage.DestroyImage(&device);
+
+			computeView.DestroyImageView(&device);
+
+			computeImageDesc.width = window.GetWidth();
+			computeImageDesc.height = window.GetHeight();
+
+			computeImage.CreateImage(&device, computeImageDesc);
+
+			computeView.CreateImageView(&device, &computeImage, IImageView::Type::HOUNOU_IMAGE_VIEW_TYPE_UAV);
+
+			descriptor.Update(&device, &computeView, 0, true);
+		}
+	}
+
+	graphicsQueue.WaitIdle();
+	// or device.WaitIdle();
+
+	descriptor.DestroyBindingGroup(&device);
+
+	computeView.DestroyImageView(&device);
+	
+	computeImage.DestroyImage(&device);
+
+	pipeline.DestroyPipeline(&device);
+
+	swapChain.DestroySwapChain(&instance, &device);
+
+	for (size_t i = 0; i < ISwapChain::MAX_FRAMES_IN_FLIGHT; ++i)
+	{
+		cmdAllocs[i].FreeCommandBuffer(&device, cmdBuffers[i]);
+		cmdAllocs[i].DestroyCommandAllocator(&device);
+	}
+
+	device.DestroyDevice();
+	instance.DestroyInstance();
+
+	window.KooriDestroyWindow();
+}

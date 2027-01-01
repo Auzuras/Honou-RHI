@@ -4,13 +4,14 @@
 #include <cstdint>
 #include <array>
 
+#include <RHI/Resources/IImage.h>
+#include <RHI/Resources/IBuffer.h>
+
 class VKCommandBuffer;
 class DX12CommandBuffer;
 class OGLCommandBuffer;
 
 class IDevice;
-class IBuffer;
-class IImage;
 class IImageView;
 class IPipeline;
 class IBindingGroup;
@@ -18,22 +19,6 @@ class IBindingGroup;
 class ICommandBuffer
 {
 public:
-
-	enum class Layout : uint64_t
-	{
-		UNDEFINED				= 0,	// VK_IMAGE_LAYOUT_UNDEFINED
-
-		COLOR_OPTIMAL			= 1,	// VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL
-		DEPTH_OPTIMAL			= 2,	// VK_IMAGE_LAYOUT_DEPTH_ATTACHMENT_OPTIMAL
-		DEPTH_STENCIL_OPTIMAL	= 3,	// VK_IMAGE_LAYOUT_DEPTH_STENCIL_ATTACHMENT_OPTIMAL
-		SHADER_READ				= 4,	// VK_IMAGE_LAYOUT_SHADER_READ_ONLY_OPTIMAL
-		UNORDERED_ACCESS		= 5,	// VK_IMAGE_LAYOUT_GENERAL
-
-		TRANSFER_SRC			= 6,	// VK_IMAGE_LAYOUT_TRANSFER_SRC_OPTIMAL
-		TRANSFER_DST			= 7,	// VK_IMAGE_LAYOUT_TRANSFER_DST_OPTIMAL
-
-		PRESENT					= 8		// VK_IMAGE_LAYOUT_PRESENT_SRC_KHR
-	};
 
 	enum class PipelineStage : uint64_t
 	{
@@ -75,8 +60,11 @@ public:
 			Access access;
 		};
 
-		Layout oldLayout = Layout::UNDEFINED;
-		Layout newLayout = Layout::UNDEFINED;
+		union
+		{
+			IImage::Layout imageLayout;
+			IBuffer::Layout bufferLayout;
+		};
 
 		SyncScope syncSource;
 		SyncScope syncDest;

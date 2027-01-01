@@ -1,6 +1,7 @@
 #include <VKRHI/VKBindingGroup.h>
 
 #include <VKRHI/VKDevice.h>
+#include <VKRHI/Allocators/VKBindingGroupAllocator.h>
 #include <VKRHI/Resources/VKBuffer.h>
 #include <VKRHI/Resources/VKBufferView.h>
 #include <VKRHI/Resources/VKImage.h>
@@ -8,10 +9,14 @@
 #include <VKRHI/Resources/VKSampler.h>
 
 void VKBindingGroup::CreateBindingGroup(IDevice* _device, IPipeline* _pipeline, uint32_t _set)
-{}
+{
+	_device->GetBindingGroupDefaultAllocator()->AllocateBindingGroup(_device, this, _pipeline, _set);
+}
 
 void VKBindingGroup::DestroyBindingGroup(IDevice* _device)
-{}
+{
+	_device->GetBindingGroupDefaultAllocator()->FreeBindingGroup(_device, this);
+}
 
 void VKBindingGroup::Update(IDevice* _device, IBufferView* _bufferView, uint32_t _binding, bool _storage) const
 {

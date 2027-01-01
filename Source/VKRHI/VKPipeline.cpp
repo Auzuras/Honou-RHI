@@ -13,77 +13,7 @@ void VKPipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _pi
 
     const VkDevice ldevice = _device->CastToVK()->GetLogicalDevice();
 
-    const VkPushConstantRange range{
-        .stageFlags = VK_SHADER_STAGE_VERTEX_BIT,
-        .offset = 0,
-        .size = 128
-    };
-
-    m_DescriptorSetLayouts.resize(_pipelineDescription.bindingGroups.size() + 1);
-
-    const VkDescriptorSetLayoutCreateInfo emptyLayoutInfo{
-        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO
-    };
-
-    vkCreateDescriptorSetLayout(ldevice, &emptyLayoutInfo, nullptr, &m_DescriptorSetLayouts[0]);
-
-    uint32_t groupIndex = 1u;
-    // Loop over all groups ( VK = Set | DX12 = Spaces )
-    for (const BindingGroup& currentGroup : _pipelineDescription.bindingGroups)
-    {
-        std::vector<VkDescriptorSetLayoutBinding> bindings{};
-        uint32_t bindingIndex = 0u;
-
-        // Loop over all bindings
-        for (const Binding& currentBinding : currentGroup.bindings)
-        {
-            VkDescriptorType type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
-
-            switch (currentBinding.type)
-            {
-            case IPipeline::BindingType::HOUNOU_BINDING_TYPE_TEXTURE_SRV:
-            default:
-                type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
-                break;
-            case IPipeline::BindingType::HOUNOU_BINDING_TYPE_UNIFORM_BUFFER:
-                type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
-                break;
-            case IPipeline::BindingType::HOUNOU_BINDING_TYPE_SAMPLER:
-                type = VK_DESCRIPTOR_TYPE_SAMPLER;
-                break;
-            }
-
-            const VkDescriptorSetLayoutBinding binding{
-                .binding            =   bindingIndex,
-                .descriptorType     =   type,
-                .descriptorCount    =   1,
-                .stageFlags         =   VK_SHADER_STAGE_ALL,
-                .pImmutableSamplers =   nullptr
-            };
-
-            bindings.push_back(binding);
-            ++bindingIndex;
-        }
-
-        const VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCI{
-            .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-            .bindingCount   =   static_cast<uint32_t>(bindings.size()),
-            .pBindings      =   bindings.data(),
-        };
-
-        vkCreateDescriptorSetLayout(ldevice, &descriptorSetLayoutCI, nullptr, &m_DescriptorSetLayouts[groupIndex]);
-        ++groupIndex;
-    }
-
-    const VkPipelineLayoutCreateInfo pipelineLayoutCI{
-        .sType                      =   VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-        .setLayoutCount             =   static_cast<uint32_t>(m_DescriptorSetLayouts.size()),
-        .pSetLayouts                =   m_DescriptorSetLayouts.data(),
-        .pushConstantRangeCount     =   1,
-        .pPushConstantRanges        =   &range
-    };
-
-    vkCreatePipelineLayout(ldevice, &pipelineLayoutCI, nullptr, &m_PipelineLayout);
+    CreatePipelineBindingGroupsLayout(_device, _pipelineDescription.pushConstants, _pipelineDescription.bindingGroups);
 
     const VkVertexInputBindingDescription vertexBinding{
         .binding    =   0,
@@ -139,7 +69,7 @@ void VKPipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _pi
         .pDynamicStates     =   dynamicStates.data()
     };
 
-    const VkFormat imageFormat{ VK_FORMAT_B8G8R8A8_UNORM };
+    const VkFormat imageFormat{ VK_FORMAT_R8G8B8A8_UNORM };
     const VkFormat depthFormat{ VK_FORMAT_D32_SFLOAT_S8_UINT };
 
     const VkPipelineRenderingCreateInfo renderingCI{
@@ -202,39 +132,14 @@ void VKPipeline::CreatePipeline(IDevice* _device, const ComputeDescription& _pip
     const VkDevice ldevice = _device->CastToVK()->GetLogicalDevice();
     const VkShaderModule computeShaderModule = _pipelineDescription.computeShader.shader->CastToVK()->GetRaw();
 
+    CreatePipelineBindingGroupsLayout(_device, _pipelineDescription.pushConstants, _pipelineDescription.bindingGroups);
+
     const VkPipelineShaderStageCreateInfo computeShaderStageCI{
         .sType = VK_STRUCTURE_TYPE_PIPELINE_SHADER_STAGE_CREATE_INFO,
         .stage = VK_SHADER_STAGE_COMPUTE_BIT,
         .module = computeShaderModule,
         .pName = _pipelineDescription.computeShader.entryPoint
     };
-
-    std::vector<VkDescriptorSetLayoutBinding> bindings(1);
-    bindings[0].binding = 0,
-    bindings[0].descriptorType = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
-    bindings[0].descriptorCount = 1;
-    bindings[0].stageFlags = VK_SHADER_STAGE_COMPUTE_BIT;
-    bindings[0].pImmutableSamplers = nullptr;
-
-    VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCI{
-        .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
-        .bindingCount = static_cast<uint32_t>(bindings.size()),
-        .pBindings = bindings.data(),
-    };
-
-    m_DescriptorSetLayouts.resize(1);
-
-    vkCreateDescriptorSetLayout(ldevice, &descriptorSetLayoutCI, nullptr, &m_DescriptorSetLayouts[0]);
-
-    const VkPipelineLayoutCreateInfo pipelineLayoutCI{
-        .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
-        .setLayoutCount = 1,
-        .pSetLayouts = &m_DescriptorSetLayouts[0],
-        .pushConstantRangeCount = 0,
-        .pPushConstantRanges = VK_NULL_HANDLE
-    };
-
-    vkCreatePipelineLayout(ldevice, &pipelineLayoutCI, nullptr, &m_PipelineLayout);
 
     const VkComputePipelineCreateInfo cPipelineCI{
         .sType = VK_STRUCTURE_TYPE_COMPUTE_PIPELINE_CREATE_INFO,
@@ -258,4 +163,99 @@ void VKPipeline::DestroyPipeline(IDevice* _device)
 
     vkDestroyPipelineLayout(ldevice, m_PipelineLayout, nullptr);
     vkDestroyPipeline(ldevice, m_Pipeline, nullptr);
+}
+
+bool VKPipeline::CreatePipelineBindingGroupsLayout(IDevice* _device, const std::vector<PushConstant>& _pushConstants, const std::initializer_list<BindingGroup>& _bindingGroups)
+{
+    const VkDevice ldevice = _device->CastToVK()->GetLogicalDevice();
+
+    const bool doesShaderContainsConstants = _pushConstants.size() > 0;
+
+    m_DescriptorSetLayouts.resize(_bindingGroups.size() + doesShaderContainsConstants);
+
+    std::vector<VkPushConstantRange> ranges(_pushConstants.size());
+    for (size_t i = 0; i < _pushConstants.size(); ++i)
+    {
+        const PushConstant& currentPushConstant = _pushConstants[i];
+
+        const VkPushConstantRange range{
+            .stageFlags     =   VK_SHADER_STAGE_VERTEX_BIT,
+            .offset         =   currentPushConstant.offset,
+            .size           =   currentPushConstant.size
+        };
+
+        ranges[i] = range;
+    }
+
+    if (doesShaderContainsConstants)
+    {
+        const VkDescriptorSetLayoutCreateInfo emptyLayoutInfo{
+            .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO
+        };
+
+        vkCreateDescriptorSetLayout(ldevice, &emptyLayoutInfo, nullptr, &m_DescriptorSetLayouts[0]);
+    }
+
+    uint32_t groupIndex = 0u + doesShaderContainsConstants;
+    // Loop over all groups ( VK = Set | DX12 = Spaces )
+    for (const BindingGroup& currentGroup : _bindingGroups)
+    {
+        std::vector<VkDescriptorSetLayoutBinding> bindings{};
+        uint32_t bindingIndex = 0u;
+
+        // Loop over all bindings
+        for (const Binding& currentBinding : currentGroup.bindings)
+        {
+            VkDescriptorType type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+
+            switch (currentBinding.type)
+            {
+            case IPipeline::BindingType::HOUNOU_BINDING_TYPE_TEXTURE_SRV:
+            default:
+                type = VK_DESCRIPTOR_TYPE_SAMPLED_IMAGE;
+                break;
+            case IPipeline::BindingType::HOUNOU_BINDING_TYPE_TEXTURE_UAV:
+                type = VK_DESCRIPTOR_TYPE_STORAGE_IMAGE;
+                break;
+            case IPipeline::BindingType::HOUNOU_BINDING_TYPE_UNIFORM_BUFFER:
+                type = VK_DESCRIPTOR_TYPE_UNIFORM_BUFFER;
+                break;
+            case IPipeline::BindingType::HOUNOU_BINDING_TYPE_SAMPLER:
+                type = VK_DESCRIPTOR_TYPE_SAMPLER;
+                break;
+            }
+
+            const VkDescriptorSetLayoutBinding binding{
+                .binding = bindingIndex,
+                .descriptorType = type,
+                .descriptorCount = 1,
+                .stageFlags = VK_SHADER_STAGE_ALL,
+                .pImmutableSamplers = nullptr
+            };
+
+            bindings.push_back(binding);
+            ++bindingIndex;
+        }
+
+        const VkDescriptorSetLayoutCreateInfo descriptorSetLayoutCI{
+            .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO,
+            .bindingCount = static_cast<uint32_t>(bindings.size()),
+            .pBindings = bindings.data(),
+        };
+
+        vkCreateDescriptorSetLayout(ldevice, &descriptorSetLayoutCI, nullptr, &m_DescriptorSetLayouts[groupIndex]);
+        ++groupIndex;
+    }
+
+    const VkPipelineLayoutCreateInfo pipelineLayoutCI{
+        .sType = VK_STRUCTURE_TYPE_PIPELINE_LAYOUT_CREATE_INFO,
+        .setLayoutCount = static_cast<uint32_t>(m_DescriptorSetLayouts.size()),
+        .pSetLayouts = m_DescriptorSetLayouts.data(),
+        .pushConstantRangeCount = static_cast<uint32_t>(ranges.size()),
+        .pPushConstantRanges = ranges.data()
+    };
+
+    vkCreatePipelineLayout(ldevice, &pipelineLayoutCI, nullptr, &m_PipelineLayout);
+
+    return true;
 }

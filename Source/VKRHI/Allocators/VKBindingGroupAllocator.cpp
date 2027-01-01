@@ -52,8 +52,7 @@ bool VKBindingGroupAllocator::AllocateBindingGroup(IDevice* _device, IBindingGro
 	VkDescriptorSet set{};
 	vkAllocateDescriptorSets(device, &allocateInfo, &set);
 
-	VKBindingGroup* bindingGroup = new VKBindingGroup();
-	bindingGroup->m_BindingGroupHandle = set;
+	_group->CastToVK()->m_BindingGroupHandle = set;
 
 	return true;
 }
@@ -62,5 +61,4 @@ void VKBindingGroupAllocator::FreeBindingGroup(IDevice* _device, IBindingGroup* 
 {
 	VkDevice const device = _device->CastToVK()->GetLogicalDevice();
 	vkFreeDescriptorSets(device, m_DescriptorAllocator, 1, &_group->CastToVK()->m_BindingGroupHandle);
-	delete _group;
 }

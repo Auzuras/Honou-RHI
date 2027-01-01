@@ -25,6 +25,10 @@ public:
 	virtual DX12Image* CastToDX12() override final { return this; }
 	virtual OGLImage* CastToOGL() override final { return nullptr; }
 
+protected:
+
+	friend class DX12CommandBuffer;
+
 private:
 
 	Microsoft::WRL::ComPtr<ID3D12Resource> m_Image = nullptr;

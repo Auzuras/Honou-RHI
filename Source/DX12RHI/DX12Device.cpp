@@ -46,7 +46,6 @@ void DX12Device::CreateDevice(IInstance* _instance)
 
 	p_BindingGroupDefaultAllocator->CreateBindingGroupAllocator(this);
 
-
 	p_RTVDefaultAllocator = new DX12ResourceAllocator();
 	IResourceAllocator::Description rtvDesc{
 		.allocatorType = IResourceAllocator::Type::HOUNOU_VIEW_ALLOCATOR_TYPE_RTV,
