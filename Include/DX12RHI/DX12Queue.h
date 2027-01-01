@@ -12,6 +12,7 @@ public:
 	~DX12Queue() override final = default;
 
 	void CreateQueue(IDevice* _device, Type _queueType) override final;
+	void DestroyQueue(IDevice* _device) override final;
 
 	void SubmitCommandBuffer(std::span<ICommandBuffer*> _commandBuffers, std::span<const SyncPoint> _waitPoints, std::span<const SyncPoint> _signalPoints) override final;
 

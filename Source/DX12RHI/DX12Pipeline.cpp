@@ -311,7 +311,7 @@ bool DX12Pipeline::CreatePipelineBindingGroupsLayout(IDevice* _device, const std
 		{
 			ranges.push_back(resourceRanges);
 
-			const D3D12_ROOT_PARAMETER1 resourcesParameter{
+			const D3D12_ROOT_PARAMETER1 parameter{
 				.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,
 				.DescriptorTable{
 					.NumDescriptorRanges = static_cast<UINT>(ranges.back().size()),
@@ -320,14 +320,14 @@ bool DX12Pipeline::CreatePipelineBindingGroupsLayout(IDevice* _device, const std
 				.ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL
 			};
 
-			parameters.push_back(resourcesParameter);
+			parameters.push_back(parameter);
 		}
 
 		if (samplerRanges.size() > 0)
 		{
 			ranges.push_back(samplerRanges);
 
-			const D3D12_ROOT_PARAMETER1 samplersParameter{
+			const D3D12_ROOT_PARAMETER1 parameter{
 				.ParameterType = D3D12_ROOT_PARAMETER_TYPE_DESCRIPTOR_TABLE,
 				.DescriptorTable{
 					.NumDescriptorRanges = static_cast<UINT>(ranges.back().size()),
@@ -336,8 +336,9 @@ bool DX12Pipeline::CreatePipelineBindingGroupsLayout(IDevice* _device, const std
 				.ShaderVisibility = D3D12_SHADER_VISIBILITY_ALL
 			};
 
-			parameters.push_back(samplersParameter);
+			parameters.push_back(parameter);
 		}
+
 
 		resourceRanges.clear();
 		samplerRanges.clear();

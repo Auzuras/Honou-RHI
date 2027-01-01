@@ -20,6 +20,9 @@ void DX12Fence::DestroyFence(IDevice* _device)
 	m_Event = nullptr;
 }
 
+void DX12Fence::SetName(IDevice* _device, const char* _name)
+{}
+
 void DX12Fence::SignalGPU(IDevice* _device, uint64_t _value)
 {
 	m_Fence->Signal(_value);

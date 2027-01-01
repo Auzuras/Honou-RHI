@@ -5,6 +5,8 @@
 #include <RHI/IDevice.h>
 
 #include <RHI/ISwapChain.h>
+#include <RHI/IQueue.h>
+#include <RHI/IFence.h>
 #include <RHI/IPipeline.h>
 #include <RHI/IShaderModule.h>
 
@@ -12,7 +14,9 @@
 #include <RHI/Allocators/IBindingGroupAllocator.h>
 
 #include <RHI/Resources/IImage.h>
+#include <RHI/Resources/IImageView.h>
 #include <RHI/Resources/IBuffer.h>
+#include <RHI/Resources/IBufferView.h>
 #include <RHI/Resources/ISampler.h>
 
 #include <cstdint>
@@ -29,9 +33,9 @@ public:
 	 */
 	enum class RenderHardware : uint8_t
 	{
-		HOUNOU_RENDER_HARDWARE_VULKAN		=	0,	/*	  Vulkan 1.4	*/
-		HOUNOU_RENDER_HARDWARE_DIRECTX		=	1,	/*	  DirectX 12	*/
-		HOUNOU_RENDER_HARDWARE_OPENGL		=	2	/*	   OpenGL 4		*/
+		HOUNOU_RENDER_HARDWARE_VULKAN			=	0,	/*	  Vulkan 1.4	*/
+		HOUNOU_RENDER_HARDWARE_DIRECTX_12		=	1,	/*	  DirectX 12	*/
+		HOUNOU_RENDER_HARDWARE_OPENGL			=	2	/*	   OpenGL 4		*/
 	};
 
 public:
@@ -39,21 +43,6 @@ public:
 	 * @brief 
 	 */
 	virtual ~IRenderHardware() = default;
-
-	/*
-		Initialization and termination
-	*/
-
-	/**
-	 * @brief Initialize the RHI according to the selected backend
-	 * @param _renderHardware Selected backend
-	 */
-	virtual void Initialize(RenderHardware _renderHardware = RenderHardware::HOUNOU_RENDER_HARDWARE_VULKAN) = 0;
-	
-	/**
-	 * @brief Terminate the RHI
-	 */
-	virtual void Terminate() = 0;
 
 	/*
 		Instance and device
@@ -106,6 +95,34 @@ public:
 	virtual void DestroySwapChain(IInstance* const _instance, IDevice* const _device, ISwapChain* _swapChain) = 0;
 
 	/**
+	 * @brief 
+	 * @param _device 
+	 * @param _queueType 
+	 * @return 
+	 */
+	virtual IQueue* CreateQueue(IDevice* const _device, IQueue::Type _queueType) = 0;
+
+	/**
+	 * @brief 
+	 * @param _device 
+	 * @param _queue 
+	 */
+	virtual void DestroyQueue(IDevice* const _device, IQueue* _queue) = 0;
+
+	/**
+	 * @brief 
+	 * @param _device 
+	 */
+	virtual IFence* CreateFence(IDevice* const _device) = 0;
+
+	/**
+	 * @brief 
+	 * @param _device 
+	 * @param _fence 
+	 */
+	virtual void DestroyFence(IDevice* const _device, IFence* _fence) = 0;
+
+	/**
 	 * @brief Create a Graphics Pipeline render object
 	 * @param _device Device of the application
 	 * @param _description Information about the Graphics Pipeline
@@ -143,6 +160,22 @@ public:
 	 */
 	virtual void DestroyShaderModule(IDevice* const _device, IShaderModule* _shaderModule) = 0;
 
+	/**
+	 * @brief 
+	 * @param _device 
+	 * @param _pipeline 
+	 * @param _set 
+	 * @return 
+	 */
+	virtual IBindingGroup* CreateBindingGroup(IDevice* const _device, IPipeline* const _pipeline, uint32_t _set) = 0;
+
+	/**
+	 * @brief 
+	 * @param _device 
+	 * @param _bindingGroup 
+	 */
+	virtual void DestroyBindingGroup(IDevice* const _device, IBindingGroup* _bindingGroup) = 0;
+
 	/*
 		Allocators
 	*/
@@ -160,20 +193,6 @@ public:
 	 * @param _commandAllocator Command Allocator to destroy
 	 */
 	virtual void DestroyCommandAllocator(IDevice* const _device, ICommandAllocator* _commandAllocator) = 0;
-
-	/**
-	 * @brief Create a Descriptor Allocator object
-	 * @param _device Device of the application
-	 * @return A pointer to the created Descriptor Allocator
-	 */
-	virtual IBindingGroupAllocator* CreateDescriptorAllocator(IDevice* const _device) = 0;
-
-	/**
-	 * @brief Destroy a specified Descriptor Allocator
-	 * @param _device Device of the application
-	 * @param _descriptorAllocator Descriptor Allocator to destroy
-	 */
-	virtual void DestroyDescriptorAllocator(IDevice* const _device, IBindingGroupAllocator* _descriptorAllocator) = 0;
 
 	/*
 		Resources
@@ -195,6 +214,22 @@ public:
 	virtual void DestroyImage(IDevice* const _device, IImage* _image) = 0;
 
 	/**
+	 * @brief 
+	 * @param _device 
+	 * @param _image 
+	 * @param _viewType 
+	 * @return 
+	 */
+	virtual IImageView* CreateImageView(IDevice* const _device, IImage* const _image, IImageView::Type _viewType) = 0;
+
+	/**
+	 * @brief 
+	 * @param _device 
+	 * @param _imageView 
+	 */
+	virtual void DestroyImageView(IDevice* const _device, IImageView* _imageView) = 0;
+
+	/**
 	 * @brief Create a Buffer resource object
 	 * @param _device Device of the application
 	 * @param _description Information about the buffer
@@ -208,6 +243,22 @@ public:
 	 * @param _buffer Buffer to destroy
 	 */
 	virtual void DestroyBuffer(IDevice* const _device, IBuffer* _buffer) = 0;
+
+	/**
+	 * @brief 
+	 * @param _device 
+	 * @param _buffer 
+	 * @param _viewType 
+	 * @return 
+	 */
+	virtual IBufferView* CreateBufferView(IDevice* const _device, IBuffer* const _buffer, IBufferView::Type _viewType) = 0;
+
+	/**
+	 * @brief 
+	 * @param _device 
+	 * @param _bufferView 
+	 */
+	virtual void DestroyBufferView(IDevice* const _device, IBufferView* _bufferView) = 0;
 
 	/**
 	 * @brief Create a Sampler resource object

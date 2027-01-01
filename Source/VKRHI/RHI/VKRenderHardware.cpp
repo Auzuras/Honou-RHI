@@ -4,25 +4,20 @@
 #include <VKRHI/VKDevice.h>
 
 #include <VKRHI/VKSwapChain.h>
+#include <VKRHI/VKQueue.h>
+#include <VKRHI/VKFence.h>
 #include <VKRHI/VKPipeline.h>
 #include <VKRHI/VKShaderModule.h>
+#include <VKRHI/VKBindingGroup.h>
 
 #include <VKRHI/Allocators/VKCommandAllocator.h>
 #include <VKRHI/Allocators/VKBindingGroupAllocator.h>
 
 #include <VKRHI/Resources/VKImage.h>
+#include <VKRHI/Resources/VKImageView.h>
 #include <VKRHI/Resources/VKBuffer.h>
+#include <VKRHI/Resources/VKBufferView.h>
 #include <VKRHI/Resources/VKSampler.h>
-
-void VKRenderHardware::Initialize(RenderHardware _renderHardware)
-{
-
-}
-
-void VKRenderHardware::Terminate()
-{
-
-}
 
 IInstance* VKRenderHardware::CreateInstance()
 {
@@ -63,6 +58,32 @@ void VKRenderHardware::DestroySwapChain(IInstance* const _instance, IDevice* con
 	delete _swapChain;
 }
 
+IQueue* VKRenderHardware::CreateQueue(IDevice* const _device, IQueue::Type _queueType)
+{
+	IQueue* queue = new VKQueue();
+	queue->CreateQueue(_device, _queueType);
+	return queue;
+}
+
+void VKRenderHardware::DestroyQueue(IDevice* const _device, IQueue* _queue)
+{
+	_queue->DestroyQueue(_device);
+	delete _queue;
+}
+
+IFence* VKRenderHardware::CreateFence(IDevice* const _device)
+{
+	IFence* fence = new VKFence();
+	fence->CreateFence(_device);
+	return fence;
+}
+
+void VKRenderHardware::DestroyFence(IDevice* const _device, IFence* _fence)
+{
+	_fence->DestroyFence(_device);
+	delete _fence;
+}
+
 IPipeline* VKRenderHardware::CreatePipeline(IDevice* const _device, const IPipeline::GraphicsDescription& _description)
 {
 	IPipeline* pipeline = new VKPipeline();
@@ -96,6 +117,19 @@ void VKRenderHardware::DestroyShaderModule(IDevice* const _device, IShaderModule
 	delete _shaderModule;
 }
 
+IBindingGroup* VKRenderHardware::CreateBindingGroup(IDevice* const _device, IPipeline* const _pipeline, uint32_t _set)
+{
+	IBindingGroup* bindingGroup = new VKBindingGroup();
+	bindingGroup->CreateBindingGroup(_device, _pipeline, _set);
+	return bindingGroup;
+}
+
+void VKRenderHardware::DestroyBindingGroup(IDevice* const _device, IBindingGroup* _bindingGroup)
+{
+	_bindingGroup->DestroyBindingGroup(_device);
+	delete _bindingGroup;
+}
+
 ICommandAllocator* VKRenderHardware::CreateCommandAllocator(IDevice* const _device)
 {
 	ICommandAllocator* commandAllocator = new VKCommandAllocator();
@@ -107,19 +141,6 @@ void VKRenderHardware::DestroyCommandAllocator(IDevice* const _device, ICommandA
 {
 	_commandAllocator->DestroyCommandAllocator(_device);
 	delete _commandAllocator;
-}
-
-IBindingGroupAllocator* VKRenderHardware::CreateDescriptorAllocator(IDevice* const _device)
-{
-	IBindingGroupAllocator* descriptorAllocator = new VKBindingGroupAllocator();
-	descriptorAllocator->CreateBindingGroupAllocator(_device);
-	return descriptorAllocator;
-}
-
-void VKRenderHardware::DestroyDescriptorAllocator(IDevice* const _device, IBindingGroupAllocator* _descriptorAllocator)
-{
-	_descriptorAllocator->DestroyBindingGroupAllocator(_device);
-	delete _descriptorAllocator;
 }
 
 IImage* VKRenderHardware::CreateImage(IDevice* const _device, const IImage::Description& _description)
@@ -135,6 +156,19 @@ void VKRenderHardware::DestroyImage(IDevice* const _device, IImage* _image)
 	delete _image;
 }
 
+IImageView* VKRenderHardware::CreateImageView(IDevice* const _device, IImage* const _image, IImageView::Type _viewType)
+{
+	IImageView* imageView = new VKImageView();
+	imageView->CreateImageView(_device, _image, _viewType);
+	return imageView;
+}
+
+void VKRenderHardware::DestroyImageView(IDevice* const _device, IImageView* _imageView)
+{
+	_imageView->DestroyImageView(_device);
+	delete _imageView;
+}
+
 IBuffer* VKRenderHardware::CreateBuffer(IDevice* const _device, const IBuffer::Description& _description)
 {
 	IBuffer* const buffer = new VKBuffer();
@@ -146,6 +180,19 @@ void VKRenderHardware::DestroyBuffer(IDevice* const _device, IBuffer* _buffer)
 {
 	_buffer->DestroyBuffer(_device);
 	delete _buffer;
+}
+
+IBufferView* VKRenderHardware::CreateBufferView(IDevice* const _device, IBuffer* const _buffer, IBufferView::Type _viewType)
+{
+	IBufferView* bufferView = new VKBufferView();
+	bufferView->CreateBufferView(_device, _buffer, _viewType);
+	return bufferView;
+}
+
+void VKRenderHardware::DestroyBufferView(IDevice* const _device, IBufferView* _bufferView)
+{
+	_bufferView->DestroyBufferView(_device);
+	delete _bufferView;
 }
 
 ISampler* VKRenderHardware::CreateSampler(IDevice* const _device, const ISampler::Description& _description)

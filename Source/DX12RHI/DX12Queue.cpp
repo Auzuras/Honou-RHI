@@ -28,6 +28,11 @@ void DX12Queue::CreateQueue(IDevice* _device, Type _queueType)
 	}
 }
 
+void DX12Queue::DestroyQueue(IDevice* _device)
+{
+	m_Queue = nullptr;
+}
+
 void DX12Queue::SubmitCommandBuffer(std::span<ICommandBuffer*> _commandBuffers, std::span<const SyncPoint> _waitPoints, std::span<const SyncPoint> _signalPoints)
 {
 	std::vector<ID3D12CommandList*> cmdLists(_commandBuffers.size());

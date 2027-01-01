@@ -28,6 +28,7 @@ public:
 	virtual ~IQueue() = default;
 
 	virtual void CreateQueue(IDevice* _device, Type _queueType) = 0;
+	virtual void DestroyQueue(IDevice* _device) = 0;
 
 	virtual void SubmitCommandBuffer(std::span<ICommandBuffer*> _commandBuffers, std::span<const SyncPoint> _waitPoints, std::span<const SyncPoint> _signalPoints) = 0;
 

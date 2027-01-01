@@ -18,6 +18,9 @@ void VKQueue::CreateQueue(IDevice* _device, Type _queueType)
 	vkGetDeviceQueue(lDevice, 0, 0, &m_Queue);
 }
 
+void VKQueue::DestroyQueue(IDevice* _device)
+{}
+
 void VKQueue::SubmitCommandBuffer(std::span<ICommandBuffer*> _commandBuffers, std::span<const SyncPoint> _waitPoints, std::span<const SyncPoint> _signalPoints)
 {
 	std::vector<VkSemaphoreSubmitInfo> waitPointsInfo(_waitPoints.size());
