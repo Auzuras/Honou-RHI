@@ -13,6 +13,26 @@ file(GLOB_RECURSE HONOU_RHI_SOURCES "Source/*.cpp")
 
 add_library(HonouRHI STATIC ${HONOU_RHI_SOURCES})
 
+option(HONOU_USE_KOORI "KOORI Logger" ON)
+
+if(HONOU_USE_KOORI)
+    if(NOT TARGET KooriLogger)
+        include(FetchContent)
+
+        FetchContent_Declare(
+            Koori-Logger
+            GIT_REPOSITORY https://github.com/Auzuras/Koori-Logger.git
+            GIT_TAG dev
+            SOURCE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/ThirdParty/Koori-Logger
+        )
+
+        FetchContent_MakeAvailable(Koori-Logger)
+    endif()
+
+    target_link_libraries(HonouRHI PRIVATE KooriLogger)
+    target_compile_definitions(HonouRHI PRIVATE HONOU_USE_KOORI)
+endif()
+
 target_include_directories(HonouRHI PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/Include ${Vulkan_INCLUDE_DIRS})
 
 target_link_libraries(HonouRHI PRIVATE ${Vulkan_LIBRARIES})

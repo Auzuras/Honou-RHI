@@ -1,5 +1,7 @@
 #include <VKRHI/VKDevice.h>
 
+#include <Config/Config.h>
+
 #include <VKRHI/VKInstance.h>
 #include <VKRHI/Allocators/VKBindingGroupAllocator.h>
 
@@ -14,6 +16,18 @@ void VKDevice::CreateDevice(IInstance* _instance)
 
 	const uint32_t selectedDevice = SelectBestDevice(devices);
 	m_PhysicalDevice = devices[selectedDevice];
+
+	VkPhysicalDeviceProperties2 deviceProperties{
+		.sType = VK_STRUCTURE_TYPE_PHYSICAL_DEVICE_PROPERTIES_2,
+	};
+
+	vkGetPhysicalDeviceProperties2(m_PhysicalDevice, &deviceProperties);
+	deviceProperties.properties.deviceName;
+
+	std::string deviceName = deviceProperties.properties.deviceName;
+	std::wstring wDeviceName(deviceName.begin(), deviceName.end());
+
+	HOUNOU_INFO(Vulkan, L"Physical device selected!", std::format(L"Selected GPU: {}", wDeviceName));
 
 	uint32_t queueFamilyCount{ 0 };
 	vkGetPhysicalDeviceQueueFamilyProperties(m_PhysicalDevice, &queueFamilyCount, nullptr);
@@ -72,7 +86,10 @@ void VKDevice::CreateDevice(IInstance* _instance)
 		.pEnabledFeatures = &enabledVk10Features
 	};
 
-	VkResult result = vkCreateDevice(m_PhysicalDevice, &deviceCI, nullptr, &m_LogicalDevice);
+	const VkResult result = vkCreateDevice(m_PhysicalDevice, &deviceCI, nullptr, &m_LogicalDevice);
+	HOUNOU_ASSERT(result == VK_SUCCESS, L"Failed to create device!");
+
+	HOUNOU_INFO(Vulkan, L"Device successfully created!", L"");
 
 	p_BindingGroupDefaultAllocator = new VKBindingGroupAllocator();
 	p_BindingGroupDefaultAllocator->CreateBindingGroupAllocator(this);
@@ -84,6 +101,7 @@ void VKDevice::DestroyDevice()
 	delete p_BindingGroupDefaultAllocator;
 
 	vkDestroyDevice(m_LogicalDevice, nullptr);
+	HOUNOU_INFO(Vulkan, L"Device destroyed!", L"");
 }
 
 void VKDevice::WaitIdle()

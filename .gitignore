@@ -3,7 +3,7 @@
 .idea/
 
 # Third Party folder
-ThirtParty/
+ThirdParty/
 Tests/UnitTests/ThirdParty/
 
 # CMake folders

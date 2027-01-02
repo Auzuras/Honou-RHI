@@ -1,5 +1,7 @@
 #include <VKRHI/VKPipeline.h>
 
+#include <Config/Config.h>
+
 #include <VKRHI/VKDevice.h>
 
 #include <VKRHI/VKShaderModule.h>
@@ -122,7 +124,10 @@ void VKPipeline::CreatePipeline(IDevice* _device, const GraphicsDescription& _pi
         .layout                 =    m_PipelineLayout
     };
 
-    vkCreateGraphicsPipelines(ldevice, VK_NULL_HANDLE, 1, &gPipelineCI, nullptr, &m_Pipeline);
+    const VkResult result = vkCreateGraphicsPipelines(ldevice, VK_NULL_HANDLE, 1, &gPipelineCI, nullptr, &m_Pipeline);
+    HOUNOU_ASSERT(result == VK_SUCCESS, L"Failed to create graphics pipeline!");
+
+    HOUNOU_INFO(Vulkan, L"Pipeline successfully created!", L"");
 }
 
 void VKPipeline::CreatePipeline(IDevice* _device, const ComputeDescription& _pipelineDescription)
@@ -147,7 +152,10 @@ void VKPipeline::CreatePipeline(IDevice* _device, const ComputeDescription& _pip
         .layout = m_PipelineLayout
     };
 
-    vkCreateComputePipelines(ldevice, VK_NULL_HANDLE, 1, &cPipelineCI, nullptr, &m_Pipeline);
+    const VkResult result = vkCreateComputePipelines(ldevice, VK_NULL_HANDLE, 1, &cPipelineCI, nullptr, &m_Pipeline);
+    HOUNOU_ASSERT(result == VK_SUCCESS, L"Failed to create compute pipeline!");
+
+    HOUNOU_INFO(Vulkan, L"Pipeline successfully created!", L"");
 }
 
 void VKPipeline::DestroyPipeline(IDevice* _device)
@@ -163,6 +171,8 @@ void VKPipeline::DestroyPipeline(IDevice* _device)
 
     vkDestroyPipelineLayout(ldevice, m_PipelineLayout, nullptr);
     vkDestroyPipeline(ldevice, m_Pipeline, nullptr);
+
+    HOUNOU_INFO(Vulkan, L"Pipeline destroyed!", L"");
 }
 
 bool VKPipeline::CreatePipelineBindingGroupsLayout(IDevice* _device, const std::vector<PushConstant>& _pushConstants, const std::initializer_list<BindingGroup>& _bindingGroups)
@@ -193,7 +203,8 @@ bool VKPipeline::CreatePipelineBindingGroupsLayout(IDevice* _device, const std::
             .sType = VK_STRUCTURE_TYPE_DESCRIPTOR_SET_LAYOUT_CREATE_INFO
         };
 
-        vkCreateDescriptorSetLayout(ldevice, &emptyLayoutInfo, nullptr, &m_DescriptorSetLayouts[0]);
+        const VkResult result = vkCreateDescriptorSetLayout(ldevice, &emptyLayoutInfo, nullptr, &m_DescriptorSetLayouts[0]);
+        HOUNOU_ASSERT(result == VK_SUCCESS, L"Failed to create descriptor set layout!");
     }
 
     uint32_t groupIndex = 0u + doesShaderContainsConstants;
@@ -243,7 +254,9 @@ bool VKPipeline::CreatePipelineBindingGroupsLayout(IDevice* _device, const std::
             .pBindings = bindings.data(),
         };
 
-        vkCreateDescriptorSetLayout(ldevice, &descriptorSetLayoutCI, nullptr, &m_DescriptorSetLayouts[groupIndex]);
+        const VkResult result = vkCreateDescriptorSetLayout(ldevice, &descriptorSetLayoutCI, nullptr, &m_DescriptorSetLayouts[groupIndex]);
+        HOUNOU_ASSERT(result == VK_SUCCESS, L"Failed to create descriptor set layout!");
+
         ++groupIndex;
     }
 
@@ -255,7 +268,8 @@ bool VKPipeline::CreatePipelineBindingGroupsLayout(IDevice* _device, const std::
         .pPushConstantRanges = ranges.data()
     };
 
-    vkCreatePipelineLayout(ldevice, &pipelineLayoutCI, nullptr, &m_PipelineLayout);
+    const VkResult result = vkCreatePipelineLayout(ldevice, &pipelineLayoutCI, nullptr, &m_PipelineLayout);
+    HOUNOU_ASSERT(result == VK_SUCCESS, L"Failed to create pipeline layout!");
 
     return true;
 }

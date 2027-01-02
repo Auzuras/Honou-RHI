@@ -1,5 +1,7 @@
 #include <VKRHI/VKSwapChain.h>
 
+#include <Config/Config.h>
+
 #include <VKRHI/VKInstance.h>
 #include <VKRHI/VKDevice.h>
 #include <VKRHI/Resources/VKImage.h>
@@ -26,11 +28,17 @@ void VKSwapChain::CreateSwapChain(IInstance* _instance, IDevice* _device, const 
         .hwnd = _description.hwnd
     };
 
-    vkCreateWin32SurfaceKHR(instance, &surfaceCI, nullptr, &m_Surface);
+    VkResult result = vkCreateWin32SurfaceKHR(instance, &surfaceCI, nullptr, &m_Surface);
+    HOUNOU_ASSERT(result == VK_SUCCESS, L"Failed to create Win32 surface!");
+
+    HOUNOU_INFO(Vulkan, L"Win32 surface successfully created!", L"");
 
     const VkSwapchainCreateInfoKHR swapChainCI = CreateSwapChainInfo(lDevice, pDevice, m_Surface, _description.width, _description.height);
 
-    vkCreateSwapchainKHR(lDevice, &swapChainCI, nullptr, &m_SwapChain);
+    result = vkCreateSwapchainKHR(lDevice, &swapChainCI, nullptr, &m_SwapChain);
+    HOUNOU_ASSERT(result == VK_SUCCESS, L"Failed to create SwapChain!");
+
+    HOUNOU_INFO(Vulkan, L"SwapChain successfully created!", std::format(L"Size: {}x{}", _description.width, _description.height));
 
     CreateSwapChainImages(_device, _description.width, _description.height);
 
@@ -47,7 +55,10 @@ void VKSwapChain::RecreateSwapChain(IDevice* _device, const Description& _descri
     swapChainCI.oldSwapchain = m_SwapChain;
 
     VkSwapchainKHR swapChain = VK_NULL_HANDLE;
-    vkCreateSwapchainKHR(lDevice, &swapChainCI, nullptr, &swapChain);
+    const VkResult result = vkCreateSwapchainKHR(lDevice, &swapChainCI, nullptr, &swapChain);
+    HOUNOU_ASSERT(result == VK_SUCCESS, L"Failed to re-create SwapChain!");
+
+    HOUNOU_INFO(Vulkan, L"SwapChain successfully re-created!", std::format(L"New size: {}x{}", _description.width, _description.height));
 
     DestroySwapChainImages(_device);
 
@@ -69,7 +80,11 @@ void VKSwapChain::DestroySwapChain(IInstance* _instance, IDevice* _device)
 
     vkDestroySwapchainKHR(lDevice, m_SwapChain, nullptr);
 
+    HOUNOU_INFO(Vulkan, L"SwapChain destroyed!", L"");
+
     vkDestroySurfaceKHR(instance, m_Surface, nullptr);
+
+    HOUNOU_INFO(Vulkan, L"Surface destroyed!", L"");
 }
 
 uint32_t VKSwapChain::Acquire(IDevice* _device, uint32_t _frameIndex)
@@ -83,12 +98,8 @@ uint32_t VKSwapChain::Acquire(IDevice* _device, uint32_t _frameIndex)
         p_SwapChainFence->WaitCPU(_device, p_FenceValues[_frameIndex]);
     }
 
-    VkResult result = vkAcquireNextImageKHR(lDevice, m_SwapChain, UINT64_MAX, m_ImageSemaphores[_frameIndex]->m_Semaphore, VK_NULL_HANDLE, &p_CurrentImageIndex);
-
-    if (result != VK_SUCCESS)
-    {
-        result = result;
-    }
+    const VkResult result = vkAcquireNextImageKHR(lDevice, m_SwapChain, UINT64_MAX, m_ImageSemaphores[_frameIndex]->m_Semaphore, VK_NULL_HANDLE, &p_CurrentImageIndex);
+    HOUNOU_ASSERT(result == VK_SUCCESS, L"Failed to acquire next SwapChain image!");
 
     const uint64_t signalValue = ++p_NextFenceValue;
     p_FenceValues[_frameIndex] = signalValue;
@@ -110,12 +121,8 @@ void VKSwapChain::Present(IDevice* _device, IQueue* _presentQueue, uint32_t _fra
         .pImageIndices = &p_CurrentImageIndex
     };
 
-    VkResult result = vkQueuePresentKHR(queue, &presentInfo);
-
-    if (result != VK_SUCCESS)
-    {
-        result = result;
-    }
+    const VkResult result = vkQueuePresentKHR(queue, &presentInfo);
+    HOUNOU_ASSERT(result == VK_SUCCESS, L"Failed to present new SwapChain image!");
 }
 
 std::vector<SyncPoint> VKSwapChain::GetWaitPoints(uint32_t _frameIndex)
